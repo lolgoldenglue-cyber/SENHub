@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SEN Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a black war-room console. Red marks SEN and the active control; blue/red stripes mark map sides. Single dark theme by choice. */
+:root{
+  --bg:#0b0b0c; --panel:#141416; --panel-2:#1b1b1e; --line:#2a2a2f; --text:#f3f3f4; --muted:#9b9ba3;
+  --sen:#d6102f; --sen-soft:rgba(214,16,47,.16);
+  --blue:#4f8cff; --red:#ff5a6a; --good:#3ecf8e; --bad:#ff6b6b; --warn:#f2b84b;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --tile:50px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:15px/1.45 var(--body);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--sen);outline-offset:2px}
+.num,td,th{font-variant-numeric:tabular-nums}
+
+/* header */
+header.top{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);background:#0e0e10;position:sticky;top:0;z-index:20;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:8px;background:var(--sen);display:grid;place-items:center;font:800 15px/1 var(--display);letter-spacing:.04em;cursor:pointer;overflow:hidden;border:0;padding:0}
+.logo img{width:100%;height:100%;object-fit:contain;background:#000}
+.brand h1{margin:0;font:700 24px/1 var(--display);letter-spacing:.06em;text-transform:uppercase}
+.brand h1 span{color:var(--sen)}
+nav.tabs{display:flex;gap:4px}
+nav.tabs a{padding:8px 10px;border-radius:6px;color:var(--muted);text-decoration:none;font:600 16px/1 var(--display);letter-spacing:.06em;text-transform:uppercase}
+nav.tabs a:hover{color:var(--text);background:var(--panel)}
+nav.tabs a[aria-current="page"]{color:var(--text);background:var(--sen-soft);box-shadow:inset 0 -2px 0 var(--sen)}
+.spacer{flex:1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:transparent;border:0;padding:7px 12px;cursor:pointer;color:var(--muted);font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--sen);color:#fff}
+.seg button:disabled{cursor:not-allowed;opacity:.55}
+.soon{font-size:10px;text-transform:uppercase;letter-spacing:.08em;border:1px solid var(--line);border-radius:4px;padding:1px 4px;margin-left:4px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--muted);white-space:nowrap}
+.chip.sample{border-color:rgba(242,184,75,.5);color:var(--warn)}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.btn{background:var(--panel-2);border:1px solid var(--line);border-radius:7px;padding:7px 12px;cursor:pointer;font-weight:600}
+.btn:hover{border-color:#44444b}
+.btn.primary{background:var(--sen);border-color:var(--sen);color:#fff}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:4px 9px;font-size:13px}
+
+/* filter bar */
+.filters{display:flex;gap:14px;align-items:center;padding:10px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap;color:var(--muted);font-size:14px}
+.filters label{display:flex;gap:6px;align-items:center}
+select,input[type=text],input[type=search]{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px 9px}
+main{padding:18px 20px 40px;max-width:1600px;margin:0 auto}
+section[hidden]{display:none}
+h2{font:700 22px/1.1 var(--display);letter-spacing:.05em;text-transform:uppercase;margin:0 0 12px;text-wrap:balance}
+h3{font:600 17px/1.2 var(--display);letter-spacing:.06em;text-transform:uppercase;margin:0 0 10px;color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.muted{color:var(--muted)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+
+/* champion icon */
+.ci{display:inline-block;border-radius:5px;background-repeat:no-repeat;flex:none;background-color:#000}
+
+/* ---------- DRAFT ---------- */
+.series-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.series-bar input[type=text]{width:120px}
+.games{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.gtab{min-width:96px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+.gtab b{display:block;font:700 15px/1.1 var(--display);letter-spacing:.06em}
+.gtab small{color:var(--muted);font-size:12px}
+.gtab[aria-current="true"]{border-color:var(--sen);background:var(--sen-soft)}
+.gtab:disabled{opacity:.4;cursor:not-allowed}
+.score{font:800 30px/1 var(--display);letter-spacing:.04em}
+.board{display:grid;grid-template-columns:230px minmax(0,1fr) 230px;gap:14px;align-items:start}
+.side{border-radius:10px;border:1px solid var(--line);background:var(--panel);overflow:hidden}
+.side .hd{padding:10px 12px;font:700 18px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
+.side.blue .hd{border-top:4px solid var(--blue)}
+.side.red .hd{border-top:4px solid var(--red)}
+.side .hd small{font:500 12px var(--body);color:var(--muted);letter-spacing:0;text-transform:none}
+.bans{display:flex;gap:5px;padding:0 12px 10px}
+.ban{width:36px;height:36px;border-radius:5px;border:1px dashed #3a3a40;position:relative;overflow:hidden;flex:none}
+.ban .ci{filter:grayscale(1) brightness(.75)}
+.ban.filled::after{content:"";position:absolute;inset:0;background:linear-gradient(45deg,transparent 46%,rgba(255,90,106,.9) 47%,rgba(255,90,106,.9) 53%,transparent 54%)}
+.picks{display:flex;flex-direction:column;gap:6px;padding:0 12px 12px}
+.pick{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px;min-height:62px;background:var(--panel-2)}
+.pick .ph{width:48px;height:48px;border-radius:6px;border:1px dashed #3a3a40;flex:none}
+.pick b{display:block;font:700 16px/1.1 var(--display);letter-spacing:.04em}
+.pick small{color:var(--muted);font-size:12px;line-height:1.25;display:block}
+.slot-active{border-color:var(--sen)!important;box-shadow:0 0 0 2px var(--sen-soft);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 4px var(--sen-soft)}}
+@media (prefers-reduced-motion:reduce){.slot-active{animation:none}}
+.center{min-width:0}
+.turn{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.turn .now{font:700 20px/1 var(--display);letter-spacing:.06em;text-transform:uppercase}
+.turn .now.blue{color:var(--blue)} .turn .now.red{color:var(--red)}
+.gridtools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.gridtools input[type=search]{flex:1;min-width:160px}
+.rolechips{display:flex;gap:4px}
+.rolechips button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 9px;cursor:pointer;font:600 13px var(--body);color:var(--muted)}
+.rolechips button[aria-pressed="true"]{color:#fff;border-color:var(--sen);background:var(--sen-soft)}
+.champgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(var(--tile) + 8px),1fr));gap:6px;max-height:560px;overflow:auto;padding:4px;border:1px solid var(--line);border-radius:10px;background:#0f0f11}
+.ct{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:3px;border-radius:7px;cursor:pointer;position:relative}
+.ct:hover:not(:disabled){background:var(--panel-2)}
+.ct .nm{font-size:11px;line-height:1.1;color:var(--muted);max-width:calc(var(--tile) + 6px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct:disabled{cursor:not-allowed}
+.ct:disabled .ci{filter:grayscale(1) brightness(.38)}
+.ct:disabled .nm{color:#55555c}
+.ct .tag{position:absolute;top:4px;left:50%;transform:translateX(-50%);font:700 10px/1 var(--body);padding:2px 4px;border-radius:3px;background:rgba(0,0,0,.85);color:#ddd;letter-spacing:.04em}
+.ct .tag.f{color:var(--warn)}
+.winbar{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:12px;padding:12px;border:1px dashed var(--line);border-radius:10px;flex-wrap:wrap}
+.pools{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.poolrow{display:grid;grid-template-columns:120px 1fr;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.poolrow:first-of-type{border-top:0}
+.poolrow .who b{display:block;font:700 15px/1.1 var(--display);letter-spacing:.04em}
+.poolrow .who small{color:var(--muted);font-size:12px}
+.pchips{display:flex;gap:4px;flex-wrap:wrap}
+.pc{position:relative}
+.pc .n{position:absolute;right:-2px;bottom:-2px;font:700 10px/1 var(--body);background:#000;border-radius:3px;padding:1px 3px}
+.pc.burned .ci{filter:grayscale(1) brightness(.35)}
+.pc.burned::after{content:"";position:absolute;inset:0;background:linear-gradient(45deg,transparent 46%,rgba(242,184,75,.85) 47%,rgba(242,184,75,.85) 53%,transparent 54%);border-radius:5px}
+.usedlist{display:flex;gap:4px;flex-wrap:wrap}
+
+/* ---------- TABLES ---------- */
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:72vh}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid #1f1f23}
+th{position:sticky;top:0;background:#17171a;z-index:2;font:600 13px var(--body);color:var(--muted);cursor:pointer;user-select:none}
+th.l,td.l{text-align:left}
+th[aria-sort] {color:var(--text)}
+th[aria-sort="descending"]::after{content:" ▾"} th[aria-sort="ascending"]::after{content:" ▴"}
+td .row{flex-wrap:nowrap}
+tbody tr:hover td{background:rgba(255,255,255,.03)}
+tr.sen td.l:first-child{box-shadow:inset 3px 0 0 var(--sen)}
+td.pl{font-weight:600}
+td .sub{color:var(--muted);font-size:12px}
+.low{opacity:.5}
+.tm{display:inline-block;font:700 12px/1 var(--body);padding:3px 6px;border-radius:4px;background:var(--panel-2);border:1px solid var(--line)}
+.tm.sen{background:var(--sen);border-color:var(--sen);color:#fff}
+.legend{display:flex;gap:14px;align-items:center;font-size:13px;color:var(--muted);margin:8px 0 12px;flex-wrap:wrap}
+.sw{display:inline-block;width:22px;height:10px;border-radius:2px;vertical-align:middle;margin-right:4px}
+.delta{font-size:12px;margin-left:6px}
+.up{color:var(--good)} .down{color:var(--bad)}
+.cb{width:16px;height:16px;accent-color:var(--sen)}
+
+/* ---------- COMPARE ---------- */
+.cmp-pickers{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:14px}
+.cmp-pickers label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.cmp-head{display:grid;gap:10px;align-items:end;margin-bottom:8px}
+.cmp-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;border-top:3px solid var(--c)}
+.cmp-card b{font:700 20px/1.1 var(--display);letter-spacing:.04em;display:block}
+.cmp-card small{color:var(--muted)}
+.cmp-row{display:grid;gap:10px;align-items:center;padding:6px 0;border-top:1px solid #1f1f23}
+.cmp-row .lbl{font-size:14px;color:var(--muted)}
+.cmp-row .lbl b{color:var(--text);font-weight:600}
+.cmp-cell{display:flex;align-items:center;gap:8px}
+.cmp-cell .v{width:62px;text-align:right;font-weight:600}
+.cmp-cell .bar{flex:1;height:8px;background:#1d1d21;border-radius:4px;position:relative;overflow:hidden}
+.cmp-cell .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--c);border-radius:4px}
+.cmp-cell .bar s{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff;opacity:.7}
+.cmp-cell.best .v{color:var(--good)}
+.ref{color:var(--muted);font-size:13px;text-align:right}
+
+/* ---------- CHAMPIONS ---------- */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0 16px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.tile small{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.tile b{display:block;font:700 26px/1.1 var(--display)}
+.champhead{display:flex;gap:14px;align-items:center}
+.champhead b{font:800 30px/1 var(--display);letter-spacing:.04em;text-transform:uppercase}
+
+.note{font-size:13px;color:var(--muted);margin-top:10px;max-width:90ch}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;max-width:560px;padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--panel-2);border:1px solid var(--line);padding:10px 14px;border-radius:8px;z-index:50}
+
+
+/* ---------- DRAFTCALC ---------- */
+.dc-controls{display:grid;grid-template-columns:1.1fr 1.2fr 1fr;gap:18px;margin-bottom:14px}
+.dc-ctl-group{display:flex;flex-direction:column;gap:10px;min-width:0}
+.dc-ctl-group h3{margin:0}
+.dc-sliders{display:flex;flex-direction:column;gap:8px}
+.dc-sliders label{display:grid;grid-template-columns:minmax(0,1fr) 120px 24px;gap:10px;align-items:center;font-size:14px}
+.dc-sliders small{display:block;color:var(--muted);font-size:12px}
+.dc-sliders input[type=range]{accent-color:var(--sen);width:100%}
+.dc-sliders output{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.dc-main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;align-items:start}
+.dc-lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start;margin-top:14px}
+.dc-team{display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:center;margin-bottom:8px}
+.dc-team b{font:700 16px/1 var(--display);letter-spacing:.06em;text-transform:uppercase}
+.dc-team b.us{color:var(--sen)} .dc-team b.them{color:var(--muted)}
+.dc-slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.dc-slots.bans{grid-template-columns:repeat(10,minmax(0,1fr))}
+.dc-slot{display:flex;flex-direction:column;align-items:center;gap:3px;background:var(--panel-2);border:1px dashed #3a3a40;border-radius:8px;padding:5px 2px;min-height:68px;cursor:pointer}
+.dc-slot span{font-size:11px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dc-slot:not(:disabled){border-style:solid}
+.dc-slot.ally:not(:disabled){border-color:rgba(214,16,47,.6)}
+.dc-slot.ban{min-height:44px;padding:4px 1px}
+.dc-slot.ban span{display:none}
+.dc-slot.ban .ci{filter:grayscale(1) brightness(.7)}
+.dc-slot:disabled{cursor:default}
+.dc-slot:not(:disabled):hover{border-color:var(--bad)}
+.dc-grid{max-height:420px;--tile:42px}
+.tier{display:inline-grid;place-items:center;min-width:22px;height:20px;padding:0 5px;border-radius:4px;font:800 13px/1 var(--display);letter-spacing:.04em;color:#0b0b0c}
+.tier.big{min-width:44px;height:40px;font-size:24px;border-radius:8px}
+.tS{background:#ff4d6d} .tA{background:#ff9f43} .tB{background:#f2d24b} .tC{background:#7ed6a5} .tD{background:#8a8a94} .tx{background:#3a3a40;color:#bbb}
+.ct .tag.tier{top:2px;left:auto;right:2px;transform:none;min-width:16px;height:15px;font-size:10px;padding:0 3px}
+.clickable{cursor:pointer}
+tr.selrow td{background:var(--sen-soft)!important}
+.dc-meta{margin-left:auto;display:flex;gap:10px;align-items:center}
+.dc-meta b{display:block;font:800 30px/1 var(--display)}
+.dc-meta small{color:var(--muted);font-size:12px}
+.tile .sub{display:block;font-size:12px}
+.dc-lists{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.dc-list{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.dc-list li{display:grid;grid-template-columns:26px 1fr auto 62px;gap:8px;align-items:center;padding:5px 8px;border-bottom:1px solid #1f1f23;font-size:14px}
+.dc-list li:hover{background:rgba(255,255,255,.03)}
+.dc-list .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dc-list b{text-align:right}
+code{background:var(--panel-2);border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:13px}
+@media (max-width:1100px){.dc-controls,.dc-main,.dc-lower,.dc-lists{grid-template-columns:1fr}}
+
+/* ---------- POOLS ---------- */
+.pl-players{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.pl-tab{min-width:120px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
+.pl-tab b{display:block;font:700 16px/1.15 var(--display);letter-spacing:.04em}
+.pl-tab small{color:var(--muted);font-size:12px}
+.pl-tab[aria-selected="true"]{border-color:var(--sen);background:var(--sen-soft)}
+.pl-tab.add{min-width:0;color:var(--muted);font-weight:600;border-style:dashed}
+.pl-meta{margin-bottom:12px}
+.pl-meta input[type=text]{width:170px}
+.pl-rows{display:flex;flex-direction:column;gap:6px}
+.pl-row{display:grid;grid-template-columns:130px 1fr;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:84px;background:#101012}
+.pl-label{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;padding:8px;color:#0b0b0c;text-align:center}
+.pl-label b{font:800 26px/1 var(--display);letter-spacing:.04em}
+.pl-label small{font-size:11px;font-weight:600;opacity:.75}
+.pl-blind{background:var(--sen);color:#fff}
+.pl-blind b{font-size:19px;text-transform:uppercase}
+.pl-S{background:#ff4d6d} .pl-A{background:#ff9f43} .pl-B{background:#f2d24b} .pl-C{background:#7ed6a5}
+.pl-drop{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;padding:8px;transition:background .12s}
+.pl-drop.over,.pl-pool.over{background:rgba(214,16,47,.12);box-shadow:inset 0 0 0 2px var(--sen)}
+.pl-empty{color:#55555c;font-size:13px;align-self:center;padding:0 6px}
+.pl-ch{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;width:62px;padding:3px;border-radius:8px;cursor:grab;user-select:none}
+.pl-ch:hover{background:var(--panel-2)}
+.pl-ch:active{cursor:grabbing}
+.pl-ch .nm{font-size:11px;line-height:1.1;color:var(--muted);max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-ch.cp .ci{box-shadow:0 0 0 2px var(--warn)}
+.pl-ch .cpb,.pl-cp-key{font:800 10px/1 var(--body);letter-spacing:.06em;background:var(--warn);color:#0b0b0c;border-radius:3px;padding:2px 4px}
+.pl-ch .cpb{position:absolute;top:0;right:2px}
+.pl-cp-key{margin-right:4px}
+.pl-ch.picked{background:var(--sen-soft);box-shadow:0 0 0 2px var(--sen)}
+.pl-ch.dragging-src{opacity:.35}
+.pl-ch.pool.placed .ci{filter:grayscale(1) brightness(.45)}
+.pl-ch .tag{position:absolute;top:3px;left:50%;transform:translateX(-50%);font:700 10px/1 var(--body);padding:2px 4px;border-radius:3px;background:rgba(0,0,0,.85);color:#ddd}
+.pl-pool{max-height:460px;grid-template-columns:repeat(auto-fill,minmax(62px,1fr))}
+.pl-touch-tip{display:none}
+@media (hover:none){.pl-touch-tip{display:inline}}
+@media (max-width:600px){.pl-row{grid-template-columns:84px 1fr}.pl-label b{font-size:20px}.pl-blind b{font-size:14px}}
+
+/* Pools: side-by-side layout, pool scrolls on its own */
+.pl-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(330px,1fr);gap:14px;align-items:start}
+.pl-left{min-width:0}
+.pl-right{position:sticky;top:calc(var(--hdr,64px) + 12px);display:flex;flex-direction:column;gap:8px;height:calc(100vh - var(--hdr,64px) - 28px);min-height:420px}
+.pl-pool-head{display:flex;justify-content:space-between;align-items:center}
+.pl-right input[type=search]{width:100%}
+.pl-right .rolechips{flex-wrap:wrap}
+.pl-right .pl-pool{flex:1;max-height:none;min-height:0;grid-template-columns:repeat(auto-fill,minmax(58px,1fr))}
+.pl-board{padding:12px}
+.pl-meta{margin-bottom:10px}
+.pl-row{grid-template-columns:96px 1fr;min-height:70px}
+.pl-label b{font-size:22px}
+.pl-blind b{font-size:15px}
+.pl-drop{padding:6px;gap:4px}
+.pl-ch{width:56px;padding:2px}
+.pl-ch .nm{max-width:54px;font-size:10.5px}
+.pl-players{margin-bottom:10px}
+.pl-tab{min-width:104px;padding:6px 10px}
+body.tab-pools .filters{display:none}
+body.tab-pools main{padding:12px 12px 0;max-width:none}
+body.tab-pools .pl-layout{grid-template-columns:minmax(0,3fr) minmax(280px,1fr)}
+body.tab-pools .pl-board{padding:10px}
+body.tab-pools .pl-right{padding:12px}
+body.tab-pools .pl-right .pl-pool{grid-template-columns:repeat(auto-fill,minmax(62px,1fr))}
+/* tier-coloured border on each champion; counter pick gets a dashed outer ring */
+.pl-ch .ci{border-radius:6px;box-shadow:0 0 0 2px #3a3a40}
+.pl-drop[data-row="blind"] .pl-ch .ci{box-shadow:0 0 0 3px var(--sen)}
+.pl-drop[data-row="S"] .pl-ch .ci{box-shadow:0 0 0 3px #ff4d6d}
+.pl-drop[data-row="A"] .pl-ch .ci{box-shadow:0 0 0 3px #ff9f43}
+.pl-drop[data-row="B"] .pl-ch .ci{box-shadow:0 0 0 3px #f2d24b}
+.pl-drop[data-row="C"] .pl-ch .ci{box-shadow:0 0 0 3px #7ed6a5}
+.pl-ch.cp .ci{outline:2px dashed var(--warn);outline-offset:4px;margin-bottom:4px}
+.pl-ch{padding-top:6px}
+@media (max-width:1000px){.pl-layout{grid-template-columns:1fr}.pl-right{position:static;height:auto}.pl-right .pl-pool{max-height:420px}}
+
+/* Pools: fill the screen height, bigger icons */
+.pl-layout{height:var(--plh,auto);min-height:560px;align-items:stretch}
+.pl-left{display:flex;flex-direction:column;min-height:0}
+.pl-left .pl-board{flex:1;display:flex;flex-direction:column;min-height:0}
+.pl-rows{flex:1;display:flex;flex-direction:column;gap:6px}
+.pl-row{flex:1 0 auto;min-height:84px;grid-template-columns:108px 1fr}
+.pl-label b{font-size:30px}
+.pl-blind b{font-size:18px}
+.pl-drop{align-content:center;padding:6px 8px;gap:6px}
+.pl-ch{width:74px}
+.pl-ch .nm{max-width:72px;font-size:11.5px}
+.pl-right{position:static;height:auto;min-height:0}
+.pl-right .pl-pool{grid-template-columns:repeat(auto-fill,minmax(68px,1fr))}
+.pl-ch.pool{width:auto}
+.pl-ch.pool .nm{max-width:64px}
+.pl-board .legend{margin-top:8px!important}
+@media (max-width:1000px){.pl-layout{height:auto}.pl-right .pl-pool{max-height:440px}}
+@media (max-width:1100px){.board{grid-template-columns:1fr}.pools{grid-template-columns:1fr}}
+@media (max-width:600px){header.top{gap:10px;padding:10px 16px}main,.filters{padding-left:16px;padding-right:16px}:root{--tile:42px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <button class="logo" id="logoBtn" title="Click to set your team logo">SEN</button>
+    <h1>SEN <span>Hub</span></h1>
+  </div>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#draft" data-tab="draft">Draft</a>
+    <a href="#pools" data-tab="pools">Pools</a>
+    <a href="#players" data-tab="players">Players</a>
+    <a href="#compare" data-tab="compare">Compare</a>
+    <a href="#champions" data-tab="champions">Champions</a>
+    <a href="#draftcalc" data-tab="draftcalc">DraftCalc</a>
+  </nav>
+  <div class="spacer"></div>
+  <div class="seg" role="group" aria-label="Data set">
+    <button id="srcPro" aria-pressed="true">Pro · GRID</button>
+    <button id="srcSolo" aria-pressed="false" disabled title="Solo queue data is the next phase">Solo queue<span class="soon">soon</span></button>
+  </div>
+  <span class="chip" id="dataChip"><span class="dot"></span><span id="dataChipText">Loading…</span></span>
+  <button class="btn" id="importBtn">Import data</button>
+  <input type="file" id="importFile" accept=".json,application/json" hidden>
+  <input type="file" id="logoFile" accept="image/*" hidden>
+</header>
+
+<div class="filters" id="filters">
+  <label for="fType">Games
+    <select id="fType"><option value="all">Scrims + official</option><option value="scrim">Scrims only</option><option value="official">Official only</option></select>
+  </label>
+  <label for="fDays">Window
+    <select id="fDays"><option value="0">All dates</option><option value="7">Last 7 days</option><option value="14">Last 14 days</option><option value="30">Last 30 days</option></select>
+  </label>
+  <label for="fPatch">Patch <select id="fPatch"><option value="">All</option></select></label>
+  <span id="fCount" class="num"></span>
+</div>
+
+<main>
+<!-- DRAFT -->
+<section id="tab-draft" hidden>
+  <div class="series-bar">
+    <label class="row" for="teamA">Us <input type="text" id="teamA" value="SEN" list="teamList" autocomplete="off"></label>
+    <span class="score num" id="score">0 – 0</span>
+    <label class="row" for="teamB">Them <input type="text" id="teamB" value="" placeholder="Opponent" list="teamList" autocomplete="off"></label>
+    <datalist id="teamList"></datalist>
+    <label class="row" for="bestOf">Format <select id="bestOf"><option value="1">Bo1</option><option value="3">Bo3</option><option value="5" selected>Bo5</option></select></label>
+    <label class="row" for="fearless"><input type="checkbox" class="cb" id="fearless" checked> Fearless</label>
+    <div class="spacer"></div>
+    <button class="btn" id="newSeries">New series</button>
+  </div>
+  <div class="games" id="gameTabs"></div>
+  <div class="board">
+    <div class="side blue" id="sideBlue"></div>
+    <div class="center">
+      <div class="turn">
+        <div><div class="now" id="turnNow"></div><small class="muted" id="turnSub"></small></div>
+        <div class="row">
+          <label class="row muted" for="usSide">Us on
+            <select id="usSide"><option value="blue">Blue side</option><option value="red">Red side</option></select>
+          </label>
+          <label class="row muted" for="fpWho">First pick
+            <select id="fpWho"><option value="us">Us</option><option value="them">Them</option></select>
+          </label>
+          <button class="btn sm" id="undoBtn">Undo</button>
+          <button class="btn sm" id="resetGame">Reset game</button>
+        </div>
+      </div>
+      <div class="gridtools">
+        <input type="search" id="champSearch" placeholder="Search champions (Enter locks the first match)" aria-label="Search champions">
+        <div class="rolechips" id="roleChips" role="group" aria-label="Role filter"></div>
+        <label class="row muted" for="hideUsed"><input type="checkbox" class="cb" id="hideUsed"> Hide unavailable</label>
+      </div>
+      <div class="champgrid" id="champGrid"></div>
+      <div class="winbar" id="winBar" hidden></div>
+    </div>
+    <div class="side red" id="sideRed"></div>
+  </div>
+  <div class="pools">
+    <div class="panel"><h3 id="poolAHead">Our pools</h3><div id="poolA"></div></div>
+    <div class="panel"><h3 id="poolBHead">Their pools</h3><div id="poolB"></div></div>
+  </div>
+  <div class="panel" style="margin-top:14px"><h3>Champions burned this series</h3><div class="usedlist" id="usedList"></div></div>
+</section>
+
+<!-- POOLS -->
+<section id="tab-pools" hidden>
+  <div class="row" style="justify-content:space-between;margin-bottom:10px">
+    <div>
+      <h2 style="margin:0">Champion pools</h2>
+      <span class="muted" style="font-size:14px" id="plSaveNote">Connecting…</span>
+    </div>
+    <div class="row">
+      <button class="btn sm" id="plCopy" title="Copy this board as text, ready to paste into Discord">Copy as text</button>
+    </div>
+  </div>
+  <div class="pl-layout">
+  <div class="pl-left">
+  <div class="pl-players" id="plPlayers" role="tablist" aria-label="Players"></div>
+  <div class="panel pl-board">
+    <div class="row pl-meta">
+      <label class="row muted" for="plName">Player <input type="text" id="plName" maxlength="24" autocomplete="off"></label>
+      <label class="row muted" for="plRole">Role <select id="plRole"><option value="top">Top</option><option value="jungle">Jungle</option><option value="mid">Mid</option><option value="bot">Bot</option><option value="support">Support</option></select></label>
+      <span class="muted" id="plEdited" style="font-size:13px"></span>
+      <div class="spacer"></div>
+      <button class="btn sm" id="plClear">Clear board</button>
+      <button class="btn sm" id="plRemove" hidden>Remove player</button>
+    </div>
+    <div class="pl-rows" id="plRows"></div>
+    <div class="legend" style="margin:10px 0 0">
+      <span>Drag champions from the pool into a row. Drag between rows to move, or back to the pool to remove.</span>
+      <span><span class="pl-cp-key">CP</span> Right-click a champion to mark it <b>counter pick only</b></span>
+      <span class="pl-touch-tip">On a phone: tap a champion, then tap a row.</span>
+    </div>
+  </div>
+  </div>
+  <div class="panel pl-right">
+    <div class="pl-pool-head">
+      <h3 style="margin:0">Champion pool</h3>
+      <label class="row muted" for="plHide"><input type="checkbox" class="cb" id="plHide" checked> Hide placed</label>
+    </div>
+    <input type="search" id="plSearch" placeholder="Search champions" aria-label="Search champions">
+    <div class="rolechips" id="plRoles" role="group" aria-label="Role filter"></div>
+    <div class="champgrid pl-pool" id="plPool" data-row="pool"></div>
+  </div>
+  </div>
+</section>
+
+<!-- PLAYERS -->
+<section id="tab-players" hidden>
+  <div class="row" style="justify-content:space-between;margin-bottom:6px">
+    <h2 style="margin:0">Player stats</h2>
+    <div class="row">
+      <label class="row muted" for="pTeam">Team <select id="pTeam"></select></label>
+      <label class="row muted" for="pRole">Role <select id="pRole"><option value="">All</option><option>top</option><option>jungle</option><option>mid</option><option>bot</option><option>support</option></select></label>
+      <label class="row muted" for="pMin">Min games <select id="pMin"><option>1</option><option selected>3</option><option>5</option><option>10</option></select></label>
+      <label class="row muted" for="pAll"><input type="checkbox" class="cb" id="pAll"> All stats</label>
+      <button class="btn primary sm" id="pCompare" disabled>Compare selected</button>
+    </div>
+  </div>
+  <div class="legend"><span><span class="sw" style="background:rgba(62,207,142,.35)"></span>Better than role average</span><span><span class="sw" style="background:rgba(255,107,107,.3)"></span>Worse than role average</span><span>Faded rows: under the minimum games. Click a header to sort.</span></div>
+  <div class="tablewrap"><table id="pTable"></table></div>
+  <p class="note"><b>Trade</b> = champion damage dealt ÷ damage taken, counted only inside team fights (3v3 or bigger). 1.00 is even; above 1 means the player gives more than they take. Fights/G is how many of those fights they were in per game.</p>
+</section>
+
+<!-- COMPARE -->
+<section id="tab-compare" hidden>
+  <h2>Compare players</h2>
+  <div class="cmp-pickers" id="cmpPickers"></div>
+  <div id="cmpOut"></div>
+</section>
+
+<!-- CHAMPIONS -->
+<section id="tab-champions" hidden>
+  <div class="row" style="justify-content:space-between;margin-bottom:10px">
+    <h2 style="margin:0">Player vs champion average</h2>
+    <div class="seg" role="group" aria-label="View">
+      <button id="cmByPlayer" aria-pressed="true">By player</button>
+      <button id="cmByChamp" aria-pressed="false">By champion</button>
+    </div>
+  </div>
+  <div id="cmPick" class="row" style="margin-bottom:6px"></div>
+  <div id="cmOut"></div>
+</section>
+<!-- DRAFTCALC -->
+<section id="tab-draftcalc" hidden>
+  <div class="row" style="justify-content:space-between;margin-bottom:10px">
+    <div>
+      <h2 style="margin:0">DraftCalc</h2>
+      <span class="muted" style="font-size:14px">Tier-1 official games · LCK · LPL · LEC · LCS · LCP · CBLOL · data from <a href="https://lol.fandom.com" style="color:inherit">Leaguepedia</a> (CC BY-SA 3.0)</span>
+    </div>
+    <div class="row">
+      <span class="chip" id="dcChip"><span class="dot"></span><span id="dcChipText">Loading…</span></span>
+      <button class="btn" id="dcImport">Import league data</button>
+      <button class="btn sm" id="dcClear" hidden>Clear</button>
+      <input type="file" id="dcFile" accept=".json,application/json" hidden>
+    </div>
+  </div>
+
+  <div class="panel dc-controls">
+    <div class="dc-ctl-group">
+      <h3>Data</h3>
+      <div class="row" id="dcLeagues" role="group" aria-label="Leagues"></div>
+      <div class="row">
+        <label class="row muted" for="dcPatch">Patch <select id="dcPatch"><option value="">All</option></select></label>
+        <label class="row muted" for="dcGames">Games <select id="dcGames"><option value="all">All games in series</option><option value="g1">Game 1 only (no Fearless locks)</option></select></label>
+        <label class="row muted" for="dcMin">Min games <select id="dcMin"><option>5</option><option>10</option><option selected>20</option><option>30</option><option>50</option></select></label>
+      </div>
+    </div>
+    <div class="dc-ctl-group">
+      <div class="row" style="justify-content:space-between"><h3>Meta score levers</h3><button class="btn sm" id="dcLeverReset" title="Pick priority 5 · Win rate 5 · Team-adjusted 5 · Ban rate 0">Reset</button></div>
+      <div class="dc-sliders">
+        <label for="dcW_prio"><span>Pick priority <small>how early it's picked</small></span><input type="range" id="dcW_prio" min="0" max="10" value="5"><output id="dcO_prio">5</output></label>
+        <label for="dcW_wr"><span>Win rate</span><input type="range" id="dcW_wr" min="0" max="10" value="5"><output id="dcO_wr">5</output></label>
+        <label for="dcW_adj"><span>Team-adjusted win rate <small>wins above what the teams' records predict</small></span><input type="range" id="dcW_adj" min="0" max="10" value="5"><output id="dcO_adj">5</output></label>
+        <label for="dcW_ban"><span>Ban rate</span><input type="range" id="dcW_ban" min="0" max="10" value="0"><output id="dcO_ban">0</output></label>
+      </div>
+    </div>
+    <div class="dc-ctl-group">
+      <h3>Draft scoring</h3>
+      <div class="dc-sliders">
+        <label for="dcW_sc"><span>Synergy + counter weight <small>meta points per 1% win swing</small></span><input type="range" id="dcW_sc" min="0" max="5" step="0.5" value="2"><output id="dcO_sc">2</output></label>
+      </div>
+      <label class="row muted" for="dcLane"><input type="checkbox" class="cb" id="dcLane"> Counters: same lane only</label>
+      <label class="row muted" for="dcPairMin">Min games together / against <select id="dcPairMin"><option>2</option><option>3</option><option selected>5</option><option>10</option><option>20</option></select></label>
+    </div>
+  </div>
+
+  <div class="dc-main">
+    <div class="panel">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <h3 style="margin:0">Draft</h3>
+        <div class="row">
+          <div class="seg" role="group" aria-label="Add champions to">
+            <button data-add="ally" aria-pressed="true">Add to us</button>
+            <button data-add="enemy" aria-pressed="false">Add to them</button>
+            <button data-add="ban" aria-pressed="false">Ban</button>
+          </div>
+          <button class="btn sm" id="dcFromDraft" title="Copy picks and bans from the current game on the Draft tab">Load from Draft tab</button>
+          <button class="btn sm" id="dcReset">Clear</button>
+        </div>
+      </div>
+      <div class="dc-team"><b class="us">Us</b><div class="dc-slots" id="dcAlly"></div></div>
+      <div class="dc-team"><b class="them">Them</b><div class="dc-slots" id="dcEnemy"></div></div>
+      <div class="dc-team"><b class="muted">Bans</b><div class="dc-slots bans" id="dcBans"></div></div>
+      <div class="gridtools" style="margin-top:12px">
+        <input type="search" id="dcSearch" placeholder="Search champions" aria-label="Search champions">
+        <div class="rolechips" id="dcRoles" role="group" aria-label="Role filter"></div>
+      </div>
+      <div class="champgrid dc-grid" id="dcGrid"></div>
+      <p class="note">Click a champion to add it, or click a filled slot to remove it. Right-click any champion to see its full breakdown.</p>
+    </div>
+    <div class="panel">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <h3 style="margin:0">Best picks for us</h3>
+        <div class="rolechips" id="dcRecRoles" role="group" aria-label="Recommendation role"></div>
+      </div>
+      <div id="dcRecs"></div>
+    </div>
+  </div>
+
+  <div class="dc-lower">
+    <div class="panel" id="dcDetail"></div>
+    <div class="panel">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <h3 style="margin:0">Meta tier list</h3>
+        <div class="rolechips" id="dcTierRoles" role="group" aria-label="Tier list role"></div>
+      </div>
+      <div class="tablewrap" style="max-height:640px"><table id="dcTier"></table></div>
+    </div>
+  </div>
+  <p class="note"><b>How the scores work.</b> <b>Meta score</b> (0–100, 50 = average) blends the levers you set above. <b>Pick slot</b> is the draft position in the game (1 = first pick, 10 = last pick) whichever map side the team was on, since 2026's First Selection rule splits first pick from blue side. Each lever is compared across every champion with enough games, and small samples are pulled toward average so a 3–0 champion doesn't top the list. <b>Team-adjusted win rate</b> compares each win or loss with what the two teams' records predicted, so a weak team winning on a champion counts for more than a strong team doing it. <b>Synergy</b> is how much more often two champions win together than their own strength and their teams' records predict. <b>Counter</b> works the same way for one champion against another. Both are shown as win-rate swings (+3.0% = wins about 3 more games in 100).</p>
+</section>
+</main>
+
+<dialog id="importDlg">
+  <h2>Import pro data</h2>
+  <p class="muted">Choose the <b>pro.json</b> file made by the GRID ingest script. It stays in this browser only. To give the whole staff the same data, send the file to Claude and it will be built into the hub.</p>
+  <div class="row" style="justify-content:flex-end;margin-top:14px">
+    <button class="btn" id="resetData">Clear imported data</button>
+    <button class="btn" id="dlgClose">Cancel</button>
+    <button class="btn primary" id="dlgChoose">Choose file…</button>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+/* ============================== helpers ============================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm = s => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const ROLES = ["top", "jungle", "mid", "bot", "support"];
+const ROLE_LABEL = {top:"Top", jungle:"Jungle", mid:"Mid", bot:"Bot", support:"Support"};
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("senhub:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("senhub:" + k, JSON.stringify(v)); } catch {} }
+};
+const idb = {
+  open() { return new Promise((res, rej) => { try { const r = indexedDB.open("senhub", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }); },
+  async get(k) { try { const db = await this.open(); return await new Promise(res => { const q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); }); } catch { return undefined; } },
+  async set(k, v) { try { const db = await this.open(); await new Promise(res => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = res; t.onerror = res; }); return true; } catch { return false; } },
+  async del(k) { try { const db = await this.open(); await new Promise(res => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").delete(k); t.oncomplete = res; t.onerror = res; }); } catch {} }
+};
+function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 2600); }
+
+/* ============================== champions ============================== */
+let CH = [], CHMETA = null; const CHIDX = new Map();
+// Primary positions for the draft role filter (pro data adds any role a champion was actually played in)
+const ROLE_MAP = {
+  top: "Aatrox Ambessa Camille Chogath Darius DrMundo Fiora Gangplank Garen Gnar Gragas Gwen Heimerdinger Illaoi Irelia Jax Jayce Kayle Kennen Kled KSante Malphite Mordekaiser Nasus Olaf Ornn Pantheon Poppy Quinn Renekton Riven Rumble Sett Shen Singed Sion Teemo Trundle Tryndamere Urgot Vladimir Volibear Warwick MonkeyKing Yasuo Yone Yorick Zaahen Akali Aurora Cassiopeia Sylas Vayne Zac Skarner Udyr Rengar Varus TahmKench Galio Ryze",
+  jungle: "Amumu Belveth Briar Diana Ekko Elise Evelynn Fiddlesticks Graves Hecarim Ivern JarvanIV Karthus Kayn Khazix Kindred LeeSin Lillia MasterYi Nidalee Nocturne Nunu Olaf Poppy Rammus RekSai Rengar Sejuani Shaco Shyvana Skarner Talon Taliyah Trundle Udyr Vi Viego Volibear Warwick MonkeyKing XinZhao Zac Gragas Maokai Naafiri Pantheon Qiyana Zyra Brand Locke Ambessa",
+  mid: "Ahri Akali Akshan Anivia Annie AurelionSol Aurora Azir Cassiopeia Corki Diana Ekko Fizz Galio Hwei Irelia Kassadin Katarina Leblanc Lissandra Locke Lux Malzahar Mel Naafiri Neeko Orianna Qiyana Ryze Swain Sylas Syndra Taliyah Talon TwistedFate Veigar Velkoz Vex Viktor Vladimir Xerath Yasuo Yone Zed Ziggs Zoe Smolder Tristana Jayce Zilean Annie Kennen",
+  bot: "Aphelios Ashe Caitlyn Draven Ezreal Jhin Jinx Kaisa Kalista KogMaw Lucian MissFortune Nilah Samira Senna Sivir Smolder Tristana Twitch Varus Vayne Xayah Yunara Zeri Ziggs Seraphine Swain Karthus Corki Hwei",
+  support: "Alistar Bard Blitzcrank Brand Braum Janna Karma Leona Lulu Lux Maokai Milio Morgana Nami Nautilus Neeko Pyke Rakan Rell Renata Senna Seraphine Sona Soraka Swain TahmKench Taric Thresh Velkoz Xerath Yuumi Zilean Zyra Mel Poppy Hwei Elise Galio Camille Ashe Rumble"
+};
+function champ(x) { if (x == null) return null; return CHIDX.get(norm(x)) || null; }
+function icon(c, size, extra = "") {
+  if (!c) return `<span class="ci" style="width:${size}px;height:${size}px;${extra}"></span>`;
+  const col = c.i % CHMETA.cols, row = Math.floor(c.i / CHMETA.cols);
+  return `<span class="ci" role="img" aria-label="${esc(c.name)}" style="width:${size}px;height:${size}px;background-image:url(assets/champions.webp);background-size:${CHMETA.cols * size}px ${CHMETA.rows * size}px;background-position:-${col * size}px -${row * size}px;${extra}"></span>`;
+}
+
+/* ============================== data ============================== */
+let DATA = null, ROWS = [], GAMES = [], DATA_SOURCE = "built-in";
+const F = { type: store.get("fType", "all"), days: +store.get("fDays", 0), patch: store.get("fPatch", "") };
+
+async function loadData() {
+  const imported = await idb.get("pro");
+  if (imported && imported.games) { DATA = imported; DATA_SOURCE = "imported"; }
+  else {
+    try { const r = await fetch("data/pro.json", { cache: "no-store" }); DATA = await r.json(); DATA_SOURCE = "built-in"; }
+    catch { DATA = { games: [] }; DATA_SOURCE = "none"; }
+  }
+  normaliseData();
+}
+function normaliseData() {
+  for (const g of DATA.games) {
+    for (const p of g.players) { const c = champ(p.champion); p.cid = c ? c.id : p.champion; const o = champ(p.opponent); p.oid = o ? o.id : p.opponent; }
+    const d = g.draft || {}; g._bans = { blue: (d.bans?.blue || []).map(b => champ(b)?.id).filter(Boolean), red: (d.bans?.red || []).map(b => champ(b)?.id).filter(Boolean) };
+  }
+  const patches = [...new Set(DATA.games.map(g => shortPatch(g.patch)).filter(Boolean))].sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+  $("#fPatch").innerHTML = `<option value="">All</option>` + patches.map(p => `<option ${p === F.patch ? "selected" : ""}>${esc(p)}</option>`).join("");
+  const n = DATA.games.length;
+  const chip = $("#dataChip");
+  chip.classList.toggle("sample", !n);
+  $("#dataChipText").textContent = !n ? "No data loaded" : DATA_SOURCE === "imported" ? `Imported · ${n} games` : `GRID · ${n} games`;
+  chip.title = DATA.generated ? `Built ${DATA.generated}` : "";
+  applyFilters();
+}
+function shortPatch(p) { const m = String(p || "").match(/^(\d+)\.(\d+)/); return m ? `${m[1]}.${m[2]}` : ""; }
+function applyFilters() {
+  const dates = DATA.games.map(g => g.date).filter(Boolean).sort();
+  const last = dates.length ? new Date(dates[dates.length - 1]) : null;
+  GAMES = DATA.games.filter(g => {
+    if (F.type !== "all" && g.type !== F.type) return false;
+    if (F.patch && shortPatch(g.patch) !== F.patch) return false;
+    if (F.days && last && g.date) { if ((last - new Date(g.date)) / 864e5 > F.days) return false; }
+    return true;
+  });
+  ROWS = [];
+  for (const g of GAMES) for (const p of g.players) ROWS.push(Object.assign({ gid: g.id, date: g.date, dur: g.duration, gtype: g.type }, p));
+  $("#fCount").textContent = `${GAMES.length} games in view`;
+  buildIndexes();
+  renderAll();
+}
+
+/* ---------- aggregation ---------- */
+function agg(rows) {
+  const a = { g: 0, w: 0, k: 0, d: 0, a: 0, tk: 0, dmg: 0, tdmg: 0, dt: 0, tdt: 0, gold: 0, tgold: 0, cs: 0, min: 0, vis: 0, wards: 0, wk: 0, fb: 0, fbv: 0, solo: 0, fd: 0, ft: 0, fights: 0, n15: 0, csd15: 0, gd15: 0, xpd15: 0, cs15: 0 };
+  for (const r of rows) {
+    a.g++; a.w += r.win ? 1 : 0; a.k += r.k; a.d += r.d; a.a += r.a; a.tk += r.teamKills || 0;
+    a.dmg += r.dmg; a.tdmg += r.teamDmg || 0; a.dt += r.dmgTaken; a.tdt += r.teamDmgTaken || 0;
+    a.gold += r.gold; a.tgold += r.teamGold || 0; a.cs += r.cs; a.min += (r.dur || 0) / 60;
+    a.vis += r.vision || 0; a.wards += r.wards || 0; a.wk += r.wardsKilled || 0;
+    a.fb += r.fb ? 1 : 0; a.fbv += r.fbVictim ? 1 : 0; a.solo += r.soloKills || 0;
+    a.fd += r.fightDealt || 0; a.ft += r.fightTaken || 0; a.fights += r.fights || 0;
+    if (r.csd15 != null) { a.n15++; a.csd15 += r.csd15; a.gd15 += r.gd15; a.xpd15 += r.xpd15; a.cs15 += r.cs15; }
+  }
+  return a;
+}
+const div = (x, y) => y ? x / y : null;
+const STATS = [
+  { k: "g", l: "GP", d: "Games played", f: a => a.g, fmt: "int", hb: 0, core: 1 },
+  { k: "wr", l: "Win%", d: "Win rate", f: a => div(a.w, a.g), fmt: "pct", hb: 1, core: 1 },
+  { k: "kda", l: "KDA", d: "(Kills + Assists) ÷ Deaths", f: a => (a.k + a.a) / Math.max(1, a.d), fmt: "d2", hb: 1, core: 1 },
+  { k: "kg", l: "K", d: "Kills per game", f: a => div(a.k, a.g), fmt: "d1", hb: 1 },
+  { k: "dg", l: "D", d: "Deaths per game", f: a => div(a.d, a.g), fmt: "d1", hb: -1 },
+  { k: "ag", l: "A", d: "Assists per game", f: a => div(a.a, a.g), fmt: "d1", hb: 1 },
+  { k: "kp", l: "KP%", d: "Kill participation", f: a => div(a.k + a.a, a.tk), fmt: "pct", hb: 1, core: 1 },
+  { k: "dpm", l: "DPM", d: "Damage to champions per minute", f: a => div(a.dmg, a.min), fmt: "int", hb: 1, core: 1 },
+  { k: "dmgp", l: "DMG%", d: "Share of team champion damage", f: a => div(a.dmg, a.tdmg), fmt: "pct", hb: 1, core: 1 },
+  { k: "dtpm", l: "DTPM", d: "Damage taken per minute", f: a => div(a.dt, a.min), fmt: "int", hb: 0 },
+  { k: "dtp", l: "DT%", d: "Share of team damage taken", f: a => div(a.dt, a.tdt), fmt: "pct", hb: 0 },
+  { k: "gpm", l: "GPM", d: "Gold per minute", f: a => div(a.gold, a.min), fmt: "int", hb: 1 },
+  { k: "goldp", l: "Gold%", d: "Share of team gold", f: a => div(a.gold, a.tgold), fmt: "pct", hb: 0, core: 1 },
+  { k: "dmgg", l: "DMG/Gold", d: "Champion damage per gold earned", f: a => div(a.dmg, a.gold), fmt: "d2", hb: 1 },
+  { k: "cspm", l: "CSPM", d: "Creep score per minute", f: a => div(a.cs, a.min), fmt: "d1", hb: 1, core: 1 },
+  { k: "cs15", l: "CS@15", d: "Creep score at 15:00", f: a => div(a.cs15, a.n15), fmt: "d1", hb: 1 },
+  { k: "csd15", l: "CSD@15", d: "CS difference vs lane opponent at 15:00", f: a => div(a.csd15, a.n15), fmt: "s1", hb: 1, core: 1 },
+  { k: "gd15", l: "GD@15", d: "Gold difference vs lane opponent at 15:00", f: a => div(a.gd15, a.n15), fmt: "s0", hb: 1, core: 1 },
+  { k: "xpd15", l: "XPD@15", d: "XP difference vs lane opponent at 15:00", f: a => div(a.xpd15, a.n15), fmt: "s0", hb: 1, core: 1 },
+  { k: "vspm", l: "VSPM", d: "Vision score per minute", f: a => div(a.vis, a.min), fmt: "d2", hb: 1, core: 1 },
+  { k: "wpm", l: "WPM", d: "Wards placed per minute", f: a => div(a.wards, a.min), fmt: "d2", hb: 1 },
+  { k: "wcpm", l: "WCPM", d: "Wards cleared per minute", f: a => div(a.wk, a.min), fmt: "d2", hb: 1 },
+  { k: "fb", l: "FB%", d: "First blood participation", f: a => div(a.fb, a.g), fmt: "pct", hb: 1, core: 1 },
+  { k: "fbv", l: "FB Victim%", d: "How often they gave first blood", f: a => div(a.fbv, a.g), fmt: "pct", hb: -1 },
+  { k: "solo", l: "Solo K/G", d: "Solo kills per game (kills with no assists)", f: a => div(a.solo, a.g), fmt: "d2", hb: 1, core: 1 },
+  { k: "trade", l: "Trade", d: "Team fights (3v3+): damage dealt ÷ damage taken", f: a => div(a.fd, a.ft), fmt: "x", hb: 1, core: 1 },
+  { k: "fights", l: "Fights/G", d: "Team fights (3v3+) joined per game", f: a => div(a.fights, a.g), fmt: "d1", hb: 0, core: 1 },
+];
+const STAT = Object.fromEntries(STATS.map(s => [s.k, s]));
+function fmt(v, f) {
+  if (v == null || !isFinite(v)) return "—";
+  switch (f) {
+    case "int": return Math.round(v).toLocaleString();
+    case "pct": return (v * 100).toFixed(1) + "%";
+    case "d1": return v.toFixed(1);
+    case "d2": return v.toFixed(2);
+    case "x": return v.toFixed(2) + "×";
+    case "s0": return (v > 0 ? "+" : "") + Math.round(v).toLocaleString();
+    case "s1": return (v > 0 ? "+" : "") + v.toFixed(1);
+  }
+  return String(v);
+}
+function fmtDelta(d, f) {
+  if (d == null || !isFinite(d)) return "";
+  if (f === "pct") return (d > 0 ? "+" : "") + (d * 100).toFixed(1);
+  if (f === "x" || f === "d2") return (d > 0 ? "+" : "") + d.toFixed(2);
+  if (f === "d1" || f === "s1") return (d > 0 ? "+" : "") + d.toFixed(1);
+  return (d > 0 ? "+" : "") + Math.round(d).toLocaleString();
+}
+
+/* ---------- indexes ---------- */
+let PLAYERS = [], TEAMS = [], ROLE_STATS = {}, CHAMP_PRO = new Map();
+function pkey(r) { return r.team + "|" + r.player; }
+function buildIndexes() {
+  const by = new Map();
+  for (const r of ROWS) { const k = pkey(r); if (!by.has(k)) by.set(k, []); by.get(k).push(r); }
+  PLAYERS = [...by.entries()].map(([k, rows]) => {
+    const roles = {}; rows.forEach(r => roles[r.role] = (roles[r.role] || 0) + 1);
+    const role = Object.entries(roles).sort((a, b) => b[1] - a[1])[0][0];
+    return { key: k, team: rows[0].team, player: rows[0].player, role, rows, a: agg(rows) };
+  });
+  // all teams across all data (so the draft can suggest names even if filtered out)
+  TEAMS = [...new Set(DATA.games.flatMap(g => [g.blue, g.red]))].sort((a, b) => a === "SEN" ? -1 : b === "SEN" ? 1 : a.localeCompare(b));
+  $("#teamList").innerHTML = TEAMS.map(t => `<option value="${esc(t)}">`).join("");
+  // role means / sd per stat (players with >= 3 games)
+  ROLE_STATS = {};
+  for (const role of ROLES) {
+    const ps = PLAYERS.filter(p => p.role === role && p.a.g >= 3);
+    ROLE_STATS[role] = {};
+    for (const s of STATS) {
+      const vals = ps.map(p => s.f(p.a)).filter(v => v != null && isFinite(v));
+      const m = vals.reduce((x, y) => x + y, 0) / (vals.length || 1);
+      const sd = Math.sqrt(vals.reduce((x, y) => x + (y - m) ** 2, 0) / (vals.length || 1)) || 1;
+      ROLE_STATS[role][s.k] = { m, sd, all: s.f(agg(ROWS.filter(r => r.role === role))) };
+    }
+  }
+  // champion pro presence
+  CHAMP_PRO = new Map();
+  const bump = (id, k) => { if (!id) return; if (!CHAMP_PRO.has(id)) CHAMP_PRO.set(id, { picks: 0, wins: 0, bans: 0, roles: {} }); CHAMP_PRO.get(id)[k]++; };
+  for (const g of GAMES) {
+    for (const p of g.players) { bump(p.cid, "picks"); if (p.win) CHAMP_PRO.get(p.cid).wins++; const cp = CHAMP_PRO.get(p.cid); cp.roles[p.role] = (cp.roles[p.role] || 0) + 1; }
+    for (const s of ["blue", "red"]) g._bans[s].forEach(b => bump(b, "bans"));
+  }
+}
+
+/* ============================== DRAFT ============================== */
+// Tournament draft order: [side, kind]
+// Tournament draft order by FIRST-PICK team (fp) / second-pick team (sp). Since 2026 (First Selection)
+// first pick is chosen separately from map side, so fp can be blue or red.
+const ORDER = [
+  ["fp","ban"],["sp","ban"],["fp","ban"],["sp","ban"],["fp","ban"],["sp","ban"],
+  ["fp","pick"],["sp","pick"],["sp","pick"],["fp","pick"],["fp","pick"],["sp","pick"],
+  ["sp","ban"],["fp","ban"],["sp","ban"],["fp","ban"],
+  ["sp","pick"],["fp","pick"],["fp","pick"],["sp","pick"]
+];
+const otherSide = s => s === "blue" ? "red" : "blue";
+const fpSideOf = g => g.fpSide || "blue";
+const stepSide = (g, i) => ORDER[i][0] === "fp" ? fpSideOf(g) : otherSide(fpSideOf(g));
+const DEFAULT_SERIES = () => ({ teamA: "SEN", teamB: "", bestOf: 5, fearless: true, cur: 0, games: [{ usSide: "blue", fpSide: "blue", actions: [], winner: null }] });
+let S = store.get("series", null) || DEFAULT_SERIES();
+let roleFilter = "", searchQ = "";
+const saveSeries = () => store.set("series", S);
+const G = () => S.games[S.cur];
+const sideTeam = (g, side) => (g.usSide === side ? S.teamA : S.teamB) || (side === "blue" ? "Blue" : "Red");
+function slotsOf(g) {
+  const out = { blue: { ban: [], pick: [] }, red: { ban: [], pick: [] } };
+  g.actions.forEach((c, i) => out[stepSide(g, i)][ORDER[i][1]].push(c));
+  return out;
+}
+function burnedBefore(idx) {
+  // champions PICKED in other games of this series (fearless). Map id -> game number
+  const m = new Map();
+  if (!S.fearless) return m;
+  S.games.forEach((g, gi) => { if (gi === idx) return; const s = slotsOf(g); [...s.blue.pick, ...s.red.pick].forEach(c => { if (!m.has(c)) m.set(c, gi + 1); }); });
+  return m;
+}
+function seriesScore() {
+  let a = 0, b = 0;
+  S.games.forEach(g => { if (!g.winner) return; const winTeamIsUs = g.winner === g.usSide; winTeamIsUs ? a++ : b++; });
+  return [a, b];
+}
+function availability(g) {
+  const used = new Map(); // id -> reason
+  g.actions.forEach((c, i) => used.set(c, ORDER[i][1] === "ban" ? "BAN" : "PICK"));
+  const burned = burnedBefore(S.cur);
+  return { used, burned };
+}
+function champRoles(c) {
+  const r = new Set(); for (const role of ROLES) if (ROLE_MAP[role].split(" ").includes(c.id)) r.add(role);
+  const cp = CHAMP_PRO.get(c.id); if (cp) Object.keys(cp.roles).forEach(x => r.add(x));
+  if (!r.size) { if (c.tags.includes("Marksman")) r.add("bot"); else if (c.tags.includes("Support")) r.add("support"); else if (c.tags.includes("Mage")) r.add("mid"); else r.add("top"); }
+  return r;
+}
+function poolFor(team) {
+  // per role, champion -> games, from filtered pro data
+  const res = {};
+  for (const p of PLAYERS.filter(p => p.team === team)) {
+    if (!res[p.role] || res[p.role].a.g < p.a.g) {
+      const counts = {}; p.rows.forEach(r => counts[r.cid] = (counts[r.cid] || 0) + 1);
+      res[p.role] = { player: p.player, a: p.a, champs: Object.entries(counts).sort((a, b) => b[1] - a[1]) };
+    }
+  }
+  return res;
+}
+function bestPlayerOn(team, cid) {
+  let best = null;
+  for (const p of PLAYERS.filter(p => p.team === team)) { const n = p.rows.filter(r => r.cid === cid).length; if (n && (!best || n > best.n)) best = { p, n, w: p.rows.filter(r => r.cid === cid && r.win).length }; }
+  return best;
+}
+function renderDraft(skipGrid) {
+  if (!CHMETA) return;
+  const g = G();
+  $("#teamA").value = S.teamA; $("#teamB").value = S.teamB; $("#bestOf").value = S.bestOf; $("#fearless").checked = S.fearless; $("#usSide").value = g.usSide; $("#fpWho").value = fpSideOf(g) === g.usSide ? "us" : "them";
+  const [sa, sb] = seriesScore();
+  $("#score").textContent = `${sa} – ${sb}`;
+  // game tabs
+  const need = Math.ceil(S.bestOf / 2);
+  $("#gameTabs").innerHTML = Array.from({ length: S.bestOf }, (_, i) => {
+    const gg = S.games[i];
+    const enabled = !!gg || (i === S.games.length && S.games[i - 1]?.winner && sa < need && sb < need);
+    let sub = gg ? (gg.winner ? `${sideTeam(gg, gg.winner)} won` : gg.actions.length ? `${gg.actions.length}/20` : "Not started") : "—";
+    if (gg) sub = `Us ${gg.usSide} · ${fpSideOf(gg) === gg.usSide ? "FP" : "LP"} · ${sub}`;
+    return `<button class="gtab" data-g="${i}" ${i === S.cur ? 'aria-current="true"' : ""} ${enabled ? "" : "disabled"}><b>Game ${i + 1}</b><small>${esc(sub)}</small></button>`;
+  }).join("");
+  // sides
+  const sl = slotsOf(g), next = g.actions.length < 20 ? [stepSide(g, g.actions.length), ORDER[g.actions.length][1]] : null;
+  for (const side of ["blue", "red"]) {
+    const team = sideTeam(g, side);
+    const bans = Array.from({ length: 5 }, (_, i) => {
+      const c = champ(sl[side].ban[i]);
+      const active = next && next[0] === side && next[1] === "ban" && sl[side].ban.length === i;
+      return `<div class="ban ${c ? "filled" : ""} ${active ? "slot-active" : ""}" title="${c ? esc(c.name) : "Ban " + (i + 1)}">${c ? icon(c, 36) : ""}</div>`;
+    }).join("");
+    const picks = Array.from({ length: 5 }, (_, i) => {
+      const c = champ(sl[side].pick[i]);
+      const active = next && next[0] === side && next[1] === "pick" && sl[side].pick.length === i;
+      let sub = "";
+      if (c) {
+        const bp = bestPlayerOn(team, c.id); const cp = CHAMP_PRO.get(c.id);
+        sub = bp ? `${esc(bp.p.player)} · ${bp.n} game${bp.n > 1 ? "s" : ""}, ${bp.w}W` : cp ? `Pro: ${cp.picks} picks · ${Math.round(100 * cp.wins / cp.picks)}% W` : "No pro games";
+      }
+      return `<div class="pick ${active ? "slot-active" : ""}">${c ? icon(c, 48) : '<span class="ph"></span>'}<div><b>${c ? esc(c.name) : "Pick " + (i + 1)}</b><small>${sub}</small></div></div>`;
+    }).join("");
+    $("#side" + (side === "blue" ? "Blue" : "Red")).innerHTML = `<div class="hd">${esc(team)}<small>${side === "blue" ? "Blue side" : "Red side"} · ${fpSideOf(g) === side ? "First pick" : "Last pick"}</small></div><div class="bans">${bans}</div><div class="picks">${picks}</div>`;
+  }
+  // turn label
+  if (next) {
+    const nb = ORDER.slice(0, g.actions.length + 1).filter((o, i) => stepSide(g, i) === next[0] && o[1] === next[1]).length;
+    $("#turnNow").className = "now " + next[0];
+    $("#turnNow").textContent = `${sideTeam(g, next[0])} ${next[1]} ${nb}`;
+    $("#turnSub").textContent = `Step ${g.actions.length + 1} of 20 · ${g.actions.length < 6 ? "Ban phase 1" : g.actions.length < 12 ? "Pick phase 1" : g.actions.length < 16 ? "Ban phase 2" : "Pick phase 2"}`;
+  } else {
+    $("#turnNow").className = "now"; $("#turnNow").textContent = "Draft complete";
+    $("#turnSub").textContent = g.winner ? `${sideTeam(g, g.winner)} won game ${S.cur + 1}` : "Mark the winner to move on";
+  }
+  // win bar
+  const wb = $("#winBar");
+  if (!next) {
+    wb.hidden = false;
+    const over = sa >= need || sb >= need;
+    const canNext = g.winner && !over && S.cur === S.games.length - 1 && S.games.length < S.bestOf;
+    wb.innerHTML = `<span class="muted">Who won game ${S.cur + 1}?</span>
+      <button class="btn ${g.winner === "blue" ? "primary" : ""}" data-win="blue">${esc(sideTeam(g, "blue"))} (blue)</button>
+      <button class="btn ${g.winner === "red" ? "primary" : ""}" data-win="red">${esc(sideTeam(g, "red"))} (red)</button>
+      ${canNext ? `<button class="btn primary" id="nextGame">Start game ${S.cur + 2} →</button>` : ""}
+      ${over ? `<b>${sa >= need ? esc(S.teamA) : esc(S.teamB || "Them")} win the series ${Math.max(sa, sb)}–${Math.min(sa, sb)}</b>` : ""}`;
+  } else wb.hidden = true;
+  if (!skipGrid) renderChampGrid();
+  renderPools();
+}
+function renderChampGrid() {
+  const g = G(), { used, burned } = availability(g), done = g.actions.length >= 20;
+  const q = norm(searchQ);
+  const hide = $("#hideUsed").checked;
+  const list = CH.filter(c => (!q || norm(c.name).includes(q) || norm(c.id).includes(q)) && (!roleFilter || champRoles(c).has(roleFilter)));
+  $("#champGrid").innerHTML = list.map(c => {
+    const u = used.get(c.id), b = burned.get(c.id);
+    const off = !!u || !!b || done;
+    if (hide && (u || b)) return "";
+    const cp = CHAMP_PRO.get(c.id);
+    const tip = `${c.name}${b ? ` · used in game ${b} (fearless)` : ""}${u ? ` · ${u === "BAN" ? "banned" : "picked"} this game` : ""}${cp ? ` · Pro: ${cp.picks} picks, ${cp.bans} bans${cp.picks ? `, ${Math.round(100 * cp.wins / cp.picks)}% W` : ""}` : ""}`;
+    return `<button class="ct" data-c="${c.id}" ${off ? "disabled" : ""} title="${esc(tip)}">${icon(c, CHMETA.size)}${u ? `<span class="tag">${u}</span>` : b ? `<span class="tag f">G${b}</span>` : ""}<span class="nm">${esc(c.name)}</span></button>`;
+  }).join("") || `<div class="empty">No champions match.</div>`;
+}
+function renderPools() {
+  const g = G(), { used, burned } = availability(g);
+  const usedThisGame = new Set(slotsOf(g).blue.pick.concat(slotsOf(g).red.pick));
+  const blk = (team, el, head) => {
+    $(head).textContent = team ? `${team} pools` : "Their pools";
+    const pool = team ? poolFor(team) : {};
+    if (!team || !Object.keys(pool).length) { $(el).innerHTML = `<p class="muted">${!DATA.games.length ? "Pools appear once your GRID data is loaded." : team ? `No pro games for ${esc(team)} in the current filters.` : "Type the opponent's name to see their pools."}</p>`; return; }
+    $(el).innerHTML = ROLES.filter(r => pool[r]).map(r => {
+      const p = pool[r];
+      const chips = p.champs.slice(0, 14).map(([cid, n]) => {
+        const c = champ(cid); const gone = burned.has(cid) || usedThisGame.has(cid);
+        return `<span class="pc ${gone ? "burned" : ""}" title="${esc(c?.name || cid)} · ${n} game${n > 1 ? "s" : ""}${burned.has(cid) ? ` · used in game ${burned.get(cid)}` : usedThisGame.has(cid) ? " · picked this game" : ""}">${icon(c, 34)}<span class="n">${n}</span></span>`;
+      }).join("");
+      const left = p.champs.filter(([cid]) => !burned.has(cid) && !usedThisGame.has(cid)).length;
+      return `<div class="poolrow"><div class="who"><b>${esc(p.player)}</b><small>${ROLE_LABEL[r]} · ${left}/${p.champs.length} left</small></div><div class="pchips">${chips}</div></div>`;
+    }).join("");
+  };
+  blk(S.teamA, "#poolA", "#poolAHead");
+  blk(S.teamB, "#poolB", "#poolBHead");
+  // burned list
+  const all = [];
+  S.games.forEach((gg, gi) => { const s = slotsOf(gg); [...s.blue.pick, ...s.red.pick].forEach(c => all.push([c, gi + 1])); });
+  $("#usedList").innerHTML = all.length ? all.map(([cid, n]) => `<span class="pc" title="${esc(champ(cid)?.name)} · game ${n}">${icon(champ(cid), 34)}<span class="n">G${n}</span></span>`).join("") : `<span class="muted">Nothing yet. Picks from finished games lock here for the rest of the series${S.fearless ? "" : " (Fearless is off)"}.</span>`;
+}
+function confirmFp() { toast("Reset the game first: changing who picks first reorders the whole draft."); return false; }
+function lockChamp(id) {
+  const g = G();
+  if (g.actions.length >= 20) return;
+  const { used, burned } = availability(g);
+  if (used.has(id) || burned.has(id)) return;
+  g.actions.push(id); saveSeries(); renderDraft();
+}
+function bindDraft() {
+  $("#champGrid").addEventListener("click", e => { const b = e.target.closest(".ct"); if (b && !b.disabled) lockChamp(b.dataset.c); });
+  $("#champSearch").addEventListener("input", e => { searchQ = e.target.value; renderChampGrid(); });
+  $("#champSearch").addEventListener("keydown", e => { if (e.key === "Enter") { const b = $(".ct:not(:disabled)", $("#champGrid")); if (b) { lockChamp(b.dataset.c); e.target.value = ""; searchQ = ""; renderChampGrid(); } } });
+  $("#hideUsed").addEventListener("change", renderChampGrid);
+  $("#roleChips").innerHTML = [["", "All"], ...ROLES.map(r => [r, ROLE_LABEL[r]])].map(([v, l]) => `<button data-r="${v}" aria-pressed="${v === roleFilter}">${l}</button>`).join("");
+  $("#roleChips").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; roleFilter = b.dataset.r; $$("#roleChips button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderChampGrid(); });
+  $("#undoBtn").addEventListener("click", () => { const g = G(); if (g.actions.length) { g.actions.pop(); g.winner = null; saveSeries(); renderDraft(); } });
+  $("#resetGame").addEventListener("click", () => { const g = G(); g.actions = []; g.winner = null; saveSeries(); renderDraft(); });
+  $("#newSeries").addEventListener("click", () => { const keep = { teamA: S.teamA, teamB: S.teamB, bestOf: S.bestOf, fearless: S.fearless }; S = Object.assign(DEFAULT_SERIES(), keep); saveSeries(); renderDraft(); });
+  $("#teamA").addEventListener("change", e => { S.teamA = e.target.value.trim(); saveSeries(); renderDraft(true); });
+  $("#teamB").addEventListener("change", e => { S.teamB = e.target.value.trim(); saveSeries(); renderDraft(true); });
+  $("#bestOf").addEventListener("change", e => { S.bestOf = +e.target.value; S.games = S.games.slice(0, S.bestOf); S.cur = Math.min(S.cur, S.games.length - 1); saveSeries(); renderDraft(); });
+  $("#fearless").addEventListener("change", e => { S.fearless = e.target.checked; saveSeries(); renderDraft(); });
+  $("#usSide").addEventListener("change", e => { const g = G(); const flip = g.usSide !== e.target.value; const usFP = fpSideOf(g) === g.usSide; g.usSide = e.target.value; g.fpSide = usFP ? g.usSide : otherSide(g.usSide); if (flip && g.winner) g.winner = otherSide(g.winner); saveSeries(); renderDraft(); });
+  $("#fpWho").addEventListener("change", e => { const g = G(); if (g.actions.length && !confirmFp()) { e.target.value = fpSideOf(g) === g.usSide ? "us" : "them"; return; } g.fpSide = e.target.value === "us" ? g.usSide : otherSide(g.usSide); g.actions = []; g.winner = null; saveSeries(); renderDraft(); });
+  $("#gameTabs").addEventListener("click", e => {
+    const b = e.target.closest(".gtab"); if (!b || b.disabled) return;
+    const i = +b.dataset.g;
+    if (!S.games[i]) S.games.push({ usSide: S.games[i - 1].usSide, fpSide: fpSideOf(S.games[i - 1]), actions: [], winner: null });
+    S.cur = i; saveSeries(); renderDraft();
+  });
+  $("#winBar").addEventListener("click", e => {
+    const w = e.target.closest("[data-win]");
+    if (w) { G().winner = w.dataset.win; saveSeries(); renderDraft(); return; }
+    if (e.target.id === "nextGame") { const prev = G(); S.games.push({ usSide: prev.usSide, fpSide: fpSideOf(prev), actions: [], winner: null }); S.cur = S.games.length - 1; saveSeries(); renderDraft(); }
+  });
+}
+
+/* ============================== PLAYERS ============================== */
+let pSort = { k: "g", dir: -1 }; const pSel = new Set(store.get("cmpSel", []));
+function heat(role, s, v) {
+  const rs = ROLE_STATS[role]?.[s.k]; if (!rs || v == null || !s.hb) return "";
+  const z = Math.max(-2, Math.min(2, (v - rs.m) / rs.sd * s.hb));
+  if (Math.abs(z) < 0.35) return "";
+  return z > 0 ? `background:rgba(62,207,142,${(0.08 + 0.14 * z).toFixed(2)})` : `background:rgba(255,107,107,${(0.06 + 0.12 * -z).toFixed(2)})`;
+}
+function renderPlayers() {
+  const teamSel = $("#pTeam");
+  const cur = teamSel.value || store.get("pTeam", "");
+  teamSel.innerHTML = `<option value="">All teams</option>` + TEAMS.map(t => `<option ${t === cur ? "selected" : ""}>${esc(t)}</option>`).join("");
+  const team = teamSel.value, role = $("#pRole").value, min = +$("#pMin").value, all = $("#pAll").checked;
+  const cols = STATS.filter(s => all || s.core);
+  let list = PLAYERS.filter(p => (!team || p.team === team) && (!role || p.role === role));
+  const sv = p => pSort.k === "player" ? p.player.toLowerCase() : pSort.k === "team" ? p.team : pSort.k === "role" ? ROLES.indexOf(p.role) : STAT[pSort.k].f(p.a) ?? -1e9;
+  list.sort((a, b) => { const x = sv(a), y = sv(b); return (x > y ? 1 : x < y ? -1 : 0) * pSort.dir; });
+  const th = (k, l, d, cls = "") => `<th class="${cls}" data-k="${k}" title="${esc(d || "")}" ${pSort.k === k ? `aria-sort="${pSort.dir > 0 ? "ascending" : "descending"}"` : ""}>${l}</th>`;
+  $("#pTable").innerHTML = `<thead><tr><th class="l" title="Select to compare"></th>${th("player", "Player", "", "l")}${th("team", "Team", "", "l")}${th("role", "Role", "", "l")}${cols.map(s => th(s.k, s.l, s.d)).join("")}</tr></thead><tbody>${list.map(p => `
+    <tr class="${p.team === "SEN" ? "sen" : ""} ${p.a.g < min ? "low" : ""}">
+      <td class="l"><input type="checkbox" class="cb" data-p="${esc(p.key)}" ${pSel.has(p.key) ? "checked" : ""} aria-label="Select ${esc(p.player)}"></td>
+      <td class="l pl">${esc(p.player)}</td><td class="l"><span class="tm ${p.team === "SEN" ? "sen" : ""}">${esc(p.team)}</span></td><td class="l">${ROLE_LABEL[p.role]}</td>
+      ${cols.map(s => { const v = s.f(p.a); return `<td style="${heat(p.role, s, v)}">${fmt(v, s.fmt)}</td>`; }).join("")}
+    </tr>`).join("")}</tbody>`;
+  if (!list.length) $("#pTable").innerHTML = `<tbody><tr><td class="empty">${DATA.games.length ? "No players match these filters." : "No pro data loaded yet. Run the GRID script, then use Import data (top right) to load your pro.json."}</td></tr></tbody>`;
+  $("#pCompare").disabled = pSel.size < 2;
+  $("#pCompare").textContent = `Compare selected (${pSel.size})`;
+}
+function bindPlayers() {
+  ["#pTeam", "#pRole", "#pMin", "#pAll"].forEach(s => $(s).addEventListener("change", () => { if (s === "#pTeam") store.set("pTeam", $(s).value); renderPlayers(); }));
+  $("#pTable").addEventListener("click", e => {
+    const th = e.target.closest("th[data-k]");
+    if (th) { const k = th.dataset.k; pSort = { k, dir: pSort.k === k ? -pSort.dir : (["player", "team", "role"].includes(k) ? 1 : (STAT[k]?.hb === -1 ? 1 : -1)) }; renderPlayers(); return; }
+    const cb = e.target.closest("input[data-p]");
+    if (cb) { cb.checked ? pSel.add(cb.dataset.p) : pSel.delete(cb.dataset.p); if (pSel.size > 4) { const first = [...pSel][0]; pSel.delete(first); } store.set("cmpSel", [...pSel]); renderPlayers(); }
+  });
+  $("#pCompare").addEventListener("click", () => { CMP.keys = [...pSel].slice(0, 4); CMP.champ = ""; location.hash = "compare"; });
+}
+
+/* ============================== COMPARE ============================== */
+const CMP = { keys: store.get("cmpKeys", []), champ: "" };
+const CMP_COLORS = ["#d6102f", "#4f8cff", "#f2b84b", "#3ecf8e"];
+function renderCompare() {
+  const valid = CMP.keys.filter(k => PLAYERS.some(p => p.key === k));
+  if (valid.length < 2) {
+    const sen = PLAYERS.filter(p => p.team === "SEN").sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role) || b.a.g - a.a.g);
+    const first = valid[0] ? PLAYERS.find(p => p.key === valid[0]) : sen.find(p => p.role === "mid") || PLAYERS[0];
+    const other = PLAYERS.filter(p => p.role === first?.role && p.key !== first?.key).sort((a, b) => b.a.g - a.a.g)[0];
+    CMP.keys = [first?.key, other?.key].filter(Boolean);
+  } else CMP.keys = valid;
+  store.set("cmpKeys", CMP.keys);
+  const opts = sel => `<option value="">—</option>` + [...PLAYERS].sort((a, b) => (a.team === "SEN" ? -1 : 0) - (b.team === "SEN" ? -1 : 0) || a.team.localeCompare(b.team) || ROLES.indexOf(a.role) - ROLES.indexOf(b.role)).map(p => `<option value="${esc(p.key)}" ${p.key === sel ? "selected" : ""}>${esc(p.team)} · ${esc(p.player)} (${ROLE_LABEL[p.role]})</option>`).join("");
+  const sel = CMP.keys.map(k => PLAYERS.find(p => p.key === k));
+  const champsPlayed = {}; sel.forEach(p => p.rows.forEach(r => champsPlayed[r.cid] = (champsPlayed[r.cid] || 0) + 1));
+  const champOpts = `<option value="">All champions</option>` + Object.entries(champsPlayed).sort((a, b) => b[1] - a[1]).map(([cid, n]) => `<option value="${esc(cid)}" ${cid === CMP.champ ? "selected" : ""}>${esc(champ(cid)?.name || cid)} (${n})</option>`).join("");
+  $("#cmpPickers").innerHTML = [0, 1, 2, 3].map(i => `<label for="cmpP${i}">Player ${i + 1}<select id="cmpP${i}" data-i="${i}">${opts(CMP.keys[i])}</select></label>`).join("") +
+    `<label for="cmpChamp">On champion<select id="cmpChamp">${champOpts}</select></label>`;
+  // rows per player (optionally filtered by champion)
+  const data = sel.map(p => { const rows = CMP.champ ? p.rows.filter(r => r.cid === CMP.champ) : p.rows; return { p, rows, a: agg(rows) }; });
+  const role = sel[0]?.role;
+  const refRows = CMP.champ ? ROWS.filter(r => r.cid === CMP.champ) : ROWS.filter(r => r.role === role);
+  const ref = agg(refRows);
+  const refLabel = CMP.champ ? `Avg on ${champ(CMP.champ)?.name || CMP.champ}` : `${ROLE_LABEL[role] || ""} average`;
+  const cols = `minmax(140px,180px) repeat(${data.length}, minmax(150px,1fr)) 110px`;
+  let html = `<div class="cmp-head" style="grid-template-columns:${cols}"><div class="muted" style="font-size:13px">${CMP.champ ? icon(champ(CMP.champ), 40) : ""}</div>${data.map((d, i) => `<div class="cmp-card" style="--c:${CMP_COLORS[i]}"><b>${esc(d.p.player)}</b><small>${esc(d.p.team)} · ${ROLE_LABEL[d.p.role]} · ${d.a.g} game${d.a.g === 1 ? "" : "s"}${CMP.champ ? " on " + esc(champ(CMP.champ)?.name) : ""}</small></div>`).join("")}<div class="ref">${esc(refLabel)}<br><small>${ref.g} games</small></div></div>`;
+  for (const s of STATS.filter(s => s.k !== "g")) {
+    const vals = data.map(d => d.a.g ? s.f(d.a) : null);
+    const rv = ref.g ? s.f(ref) : null;
+    const mx = Math.max(...vals.filter(v => v != null).map(Math.abs), rv != null ? Math.abs(rv) : 0) || 1;
+    let best = -1; if (s.hb) { let bv = null; vals.forEach((v, i) => { if (v == null) return; if (bv == null || v * s.hb > bv * s.hb) { bv = v; best = i; } }); if (vals.filter(v => v != null).length < 2) best = -1; }
+    html += `<div class="cmp-row" style="grid-template-columns:${cols}"><div class="lbl" title="${esc(s.d)}"><b>${s.l}</b><br><small>${esc(s.d)}</small></div>${vals.map((v, i) => {
+      const w = v == null ? 0 : Math.abs(v) / mx * 100, rw = rv == null ? null : Math.abs(rv) / mx * 100;
+      return `<div class="cmp-cell ${i === best ? "best" : ""}" style="--c:${CMP_COLORS[i]}"><span class="v num">${fmt(v, s.fmt)}</span><span class="bar"><i style="width:${w.toFixed(1)}%"></i>${rw != null ? `<s style="left:calc(${rw.toFixed(1)}% - 1px)" title="${esc(refLabel)}: ${fmt(rv, s.fmt)}"></s>` : ""}</span></div>`;
+    }).join("")}<div class="ref num">${fmt(rv, s.fmt)}</div></div>`;
+  }
+  $("#cmpOut").innerHTML = data.length >= 2 ? html + `<p class="note">White tick on each bar = ${esc(refLabel.toLowerCase())}. Green value = best in the row. ${CMP.champ ? "Only games on this champion are counted." : ""}</p>` : `<div class="empty">${DATA.games.length ? "Pick at least two players." : "No pro data loaded yet. Run the GRID script, then use Import data (top right) to load your pro.json."}</div>`;
+}
+function bindCompare() {
+  $("#cmpPickers").addEventListener("change", e => {
+    if (e.target.id === "cmpChamp") { CMP.champ = e.target.value; renderCompare(); return; }
+    const i = +e.target.dataset.i; const keys = [0, 1, 2, 3].map(j => $("#cmpP" + j).value); keys[i] = e.target.value;
+    CMP.keys = keys.filter(Boolean); renderCompare();
+  });
+}
+
+/* ============================== CHAMPIONS ============================== */
+const CM = { mode: store.get("cmMode", "player"), player: store.get("cmPlayer", ""), champ: store.get("cmChamp", "") };
+const CM_COLS = ["wr", "kda", "kp", "dpm", "dmgp", "goldp", "cspm", "csd15", "gd15", "xpd15", "vspm", "solo", "trade"];
+function deltaCell(s, v, avg, g) {
+  const d = v != null && avg != null ? v - avg : null;
+  const good = d == null || !s.hb ? "" : d * s.hb > 0 ? "up" : d * s.hb < 0 ? "down" : "";
+  return `<td class="${g < 2 ? "low" : ""}">${fmt(v, s.fmt)}${d != null && Math.abs(d) > 1e-9 ? `<span class="delta ${good}">${fmtDelta(d, s.fmt)}</span>` : ""}</td>`;
+}
+function renderChampions() {
+  $("#cmByPlayer").setAttribute("aria-pressed", CM.mode === "player"); $("#cmByChamp").setAttribute("aria-pressed", CM.mode === "champ");
+  const head = `<th class="l">${CM.mode === "player" ? "Champion" : "Player"}</th><th>GP</th>${CM_COLS.map(k => `<th title="${esc(STAT[k].d)}">${STAT[k].l}</th>`).join("")}`;
+  if (CM.mode === "player") {
+    if (!PLAYERS.some(p => p.key === CM.player)) CM.player = (PLAYERS.find(p => p.team === "SEN") || PLAYERS[0])?.key || "";
+    const p = PLAYERS.find(x => x.key === CM.player);
+    $("#cmPick").innerHTML = `<label class="row muted" for="cmPlayer">Player <select id="cmPlayer">${PLAYERS.slice().sort((a, b) => (b.team === "SEN") - (a.team === "SEN") || a.team.localeCompare(b.team) || ROLES.indexOf(a.role) - ROLES.indexOf(b.role)).map(x => `<option value="${esc(x.key)}" ${x.key === CM.player ? "selected" : ""}>${esc(x.team)} · ${esc(x.player)} (${ROLE_LABEL[x.role]})</option>`).join("")}</select></label><span class="muted">Small numbers show the difference from everyone else's average on that champion.</span>`;
+    if (!p) { $("#cmOut").innerHTML = `<div class="empty">${DATA.games.length ? "No players in view." : "No pro data loaded yet. Run the GRID script, then use Import data (top right) to load your pro.json."}</div>`; return; }
+    const byC = {}; p.rows.forEach(r => (byC[r.cid] = byC[r.cid] || []).push(r));
+    const rows = Object.entries(byC).sort((a, b) => b[1].length - a[1].length).map(([cid, rs]) => {
+      const a = agg(rs); const others = agg(ROWS.filter(r => r.cid === cid && pkey(r) !== p.key));
+      const c = champ(cid);
+      return `<tr><td class="l"><span class="row" style="gap:8px">${icon(c, 28)}<span><b>${esc(c?.name || cid)}</b><br><span class="sub">avg of ${others.g} other game${others.g === 1 ? "" : "s"}</span></span></span></td><td>${a.g}</td>${CM_COLS.map(k => { const s = STAT[k]; return deltaCell(s, s.f(a), others.g ? s.f(others) : null, a.g); }).join("")}</tr>`;
+    }).join("");
+    $("#cmOut").innerHTML = `<div class="tiles">${["g", "wr", "kda", "dpm", "csd15", "trade"].map(k => `<div class="tile"><small>${STAT[k].l}</small><b class="num">${fmt(STAT[k].f(p.a), STAT[k].fmt)}</b></div>`).join("")}</div><div class="tablewrap"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  } else {
+    const played = [...CHAMP_PRO.entries()].filter(([, v]) => v.picks).sort((a, b) => b[1].picks - a[1].picks);
+    if (!played.some(([id]) => id === CM.champ)) CM.champ = played[0]?.[0] || "";
+    $("#cmPick").innerHTML = `<label class="row muted" for="cmChamp">Champion <select id="cmChamp">${played.map(([id, v]) => `<option value="${esc(id)}" ${id === CM.champ ? "selected" : ""}>${esc(champ(id)?.name || id)} (${v.picks})</option>`).join("")}</select></label>`;
+    if (!CM.champ) { $("#cmOut").innerHTML = `<div class="empty">${DATA.games.length ? "No champions in view." : "No pro data loaded yet. Run the GRID script, then use Import data (top right) to load your pro.json."}</div>`; return; }
+    const c = champ(CM.champ), cp = CHAMP_PRO.get(CM.champ);
+    const crow = ROWS.filter(r => r.cid === CM.champ), avg = agg(crow);
+    const presence = GAMES.length ? (cp.picks + cp.bans) / GAMES.length : 0;
+    const blue = crow.filter(r => r.side === "blue"), red = crow.filter(r => r.side === "red");
+    const byP = {}; crow.forEach(r => (byP[pkey(r)] = byP[pkey(r)] || []).push(r));
+    const rows = Object.entries(byP).sort((a, b) => b[1].length - a[1].length).map(([k, rs]) => {
+      const a = agg(rs); const others = agg(crow.filter(r => pkey(r) !== k));
+      return `<tr class="${rs[0].team === "SEN" ? "sen" : ""}"><td class="l pl">${esc(rs[0].player)} <span class="tm ${rs[0].team === "SEN" ? "sen" : ""}">${esc(rs[0].team)}</span></td><td>${a.g}</td>${CM_COLS.map(k2 => { const s = STAT[k2]; return deltaCell(s, s.f(a), others.g ? s.f(others) : null, a.g); }).join("")}</tr>`;
+    }).join("");
+    $("#cmOut").innerHTML = `<div class="champhead" style="margin-top:6px">${icon(c, 64)}<div><b>${esc(c?.name || CM.champ)}</b><div class="muted">${Object.entries(cp.roles).sort((a, b) => b[1] - a[1]).map(([r, n]) => `${ROLE_LABEL[r]} ${n}`).join(" · ")}</div></div></div>
+      <div class="tiles">
+        <div class="tile"><small>Presence</small><b class="num">${(presence * 100).toFixed(0)}%</b></div>
+        <div class="tile"><small>Picks</small><b class="num">${cp.picks}</b></div>
+        <div class="tile"><small>Bans</small><b class="num">${cp.bans}</b></div>
+        <div class="tile"><small>Win rate</small><b class="num">${fmt(div(cp.wins, cp.picks), "pct")}</b></div>
+        <div class="tile"><small>Blue / Red W%</small><b class="num" style="font-size:20px">${fmt(div(blue.filter(r => r.win).length, blue.length), "pct")} / ${fmt(div(red.filter(r => r.win).length, red.length), "pct")}</b></div>
+        <div class="tile"><small>Avg Trade</small><b class="num">${fmt(STAT.trade.f(avg), "x")}</b></div>
+      </div>
+      <div class="tablewrap"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="note">Each player is compared with every other player's games on ${esc(c?.name || "")}. Faded cells: a single game.</p>`;
+  }
+}
+function bindChampions() {
+  $("#cmByPlayer").addEventListener("click", () => { CM.mode = "player"; store.set("cmMode", "player"); renderChampions(); });
+  $("#cmByChamp").addEventListener("click", () => { CM.mode = "champ"; store.set("cmMode", "champ"); renderChampions(); });
+  $("#cmPick").addEventListener("change", e => {
+    if (e.target.id === "cmPlayer") { CM.player = e.target.value; store.set("cmPlayer", CM.player); }
+    if (e.target.id === "cmChamp") { CM.champ = e.target.value; store.set("cmChamp", CM.champ); }
+    renderChampions();
+  });
+}
+
+/* ============================== DRAFTCALC ============================== */
+const DC_NODATA = `<div class="empty">No tier-1 data loaded yet. Run <code>python grid_ingest.py league --since 2026-09-01</code> and load league.json with <b>Import league data</b>.</div>`;
+const DC_LEAGUES = ["LCK", "LPL", "LEC", "LCS", "LCP", "CBLOL"];
+const DC = {
+  data: { games: [] }, source: "none", model: null,
+  leagues: new Set(store.get("dcLeagues", DC_LEAGUES)),
+  patch: store.get("dcPatch", ""), games: store.get("dcGames", "all"), min: +store.get("dcMin", 20), pairMin: +store.get("dcPairMin", 5),
+  w: Object.assign({ prio: 5, wr: 5, adj: 5, ban: 0, sc: 2 }, store.get("dcW", {})), lane: store.get("dcLane", false),
+  ally: store.get("dcAlly", []), enemy: store.get("dcEnemy", []), bans: store.get("dcBansList", []),
+  adding: "ally", sel: store.get("dcSel", ""), q: "", role: "", recRole: "", tierRole: "", tierSort: { k: "meta", dir: -1 }
+};
+const logit = p => Math.log(p / (1 - p));
+const sigmoid = x => 1 / (1 + Math.exp(-x));
+const clampP = p => Math.min(0.95, Math.max(0.05, p));
+
+async function dcLoad() {
+  const imp = await idb.get("league");
+  if (imp && Array.isArray(imp.games)) { DC.data = imp; DC.source = "imported"; }
+  else {
+    try { DC.data = await (await fetch("data/league.json", { cache: "no-store" })).json(); DC.source = "built-in"; }
+    catch { DC.data = { games: [] }; DC.source = "none"; }
+  }
+  dcPrepare();
+}
+function dcPrepare() {
+  for (const g of DC.data.games) {
+    g._side = { blue: [], red: [] };
+    for (const p of g.players || []) { const c = champ(p.champion); if (c) g._side[p.side].push({ cid: c.id, role: p.role }); }
+    // pick order -> global draft slot (1 = first pick of the game ... 10 = last pick), independent of map side
+    g._slot = {};
+    const po = (g.draft?.pickOrder || []).slice().sort((a, b) => a.turn - b.turn);
+    po.forEach((o, i) => { const c = champ(o.champion); if (c && i < 10) g._slot[c.id] = i + 1; });
+    const fpC = po[0] && champ(po[0].champion);
+    g._fpSide = g.firstPickSide || (fpC ? (["blue", "red"].find(s => g._side[s].some(p => p.cid === fpC.id)) || null) : null);
+    g._bans = [...(g.draft?.bans?.blue || []), ...(g.draft?.bans?.red || [])].map(b => champ(b)?.id).filter(Boolean);
+    g._winSide = g.winner === g.blue ? "blue" : g.winner === g.red ? "red" : null;
+  }
+  const patches = [...new Set(DC.data.games.map(g => shortPatch(g.patch)).filter(Boolean))].sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+  $("#dcPatch").innerHTML = `<option value="">All</option>` + patches.map(p => `<option ${p === DC.patch ? "selected" : ""}>${esc(p)}</option>`).join("");
+  const n = DC.data.games.length;
+  $("#dcChip").classList.toggle("sample", !n);
+  $("#dcChipText").textContent = n ? `${DC.source === "imported" ? "Imported" : (DC.data.source || "").startsWith("Leaguepedia") ? "Leaguepedia" : "GRID"} · ${n} games${DC.data.generated ? " · " + DC.data.generated.slice(0, 10) : ""}` : "No data loaded";
+  $("#dcClear").hidden = DC.source !== "imported";
+  dcCompute();
+}
+
+// Meta score from the lever weights. Cheap: re-run live while a slider moves.
+function dcScore(C) {
+  const levers = { prio: c => c.prio, wr: c => c.wrS, adj: c => c.adj, ban: c => c.banRate };
+  const qual = [...C.values()].filter(c => c.n >= DC.min || (DC.w.ban > 0 && c.n + c.bans >= DC.min));
+  const zs = {};
+  for (const [k, f] of Object.entries(levers)) {
+    const v = qual.map(f); const m = v.reduce((a, b) => a + b, 0) / (v.length || 1);
+    const sd = Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length || 1)) || 1;
+    zs[k] = { m, sd };
+  }
+  const wsum = DC.w.prio + DC.w.wr + DC.w.adj + DC.w.ban;
+  for (const c of C.values()) {
+    c.z = {}; let tot = 0;
+    for (const [k, f] of Object.entries(levers)) { c.z[k] = (f(c) - zs[k].m) / zs[k].sd; tot += c.z[k] * DC.w[k]; }
+    const z = wsum ? tot / wsum : 0;
+    c.qualified = qual.includes(c);
+    c.meta = Math.max(0, Math.min(100, 50 + 15 * z));
+    c.tier = !c.qualified ? "–" : c.meta >= 75 ? "S" : c.meta >= 62 ? "A" : c.meta >= 50 ? "B" : c.meta >= 38 ? "C" : "D";
+  }
+}
+let dcRaf = 0;
+function dcRescoreLive() {
+  if (!DC.model) return;
+  dcScore(DC.model.C);
+  if (!dcRaf) dcRaf = requestAnimationFrame(() => { dcRaf = 0; renderDraftCalc(); });
+}
+function dcCompute() {
+  const games = DC.data.games.filter(g =>
+    g._winSide && g._side.blue.length === 5 && g._side.red.length === 5 &&
+    (!g.league || DC.leagues.has(g.league)) &&
+    (!DC.patch || shortPatch(g.patch) === DC.patch) &&
+    (DC.games !== "g1" || +g.gameNumber === 1));
+  // team strength: shrunk win rate
+  const team = new Map();
+  for (const g of games) for (const s of ["blue", "red"]) {
+    const t = s === "blue" ? g.blue : g.red; const r = team.get(t) || { n: 0, w: 0 }; r.n++; r.w += g._winSide === s ? 1 : 0; team.set(t, r);
+  }
+  const tStr = t => { const r = team.get(t) || { n: 0, w: 0 }; return (r.w + 2.5) / (r.n + 5); };
+  const log5 = (a, b) => (a * (1 - b)) / (a * (1 - b) + b * (1 - a));
+  // pass 1: per champion
+  const C = new Map();
+  const get = id => { let c = C.get(id); if (!c) C.set(id, c = { id, n: 0, w: 0, exp: 0, slotSum: 0, slotN: 0, bans: 0, roles: {}, fpN: 0, fpW: 0, lpN: 0, lpW: 0 }); return c; };
+  for (const g of games) {
+    const pb = log5(tStr(g.blue), tStr(g.red));
+    g._exp = { blue: pb, red: 1 - pb };
+    for (const s of ["blue", "red"]) for (const p of g._side[s]) {
+      const c = get(p.cid); c.n++; c.w += g._winSide === s ? 1 : 0; c.exp += g._exp[s];
+      c.roles[p.role] = (c.roles[p.role] || 0) + 1;
+      if (g._slot[p.cid]) { c.slotSum += g._slot[p.cid]; c.slotN++; }
+      if (g._fpSide) { const won = g._winSide === s ? 1 : 0; if (g._fpSide === s) { c.fpN++; c.fpW += won; } else { c.lpN++; c.lpW += won; } }
+    }
+    for (const b of g._bans) get(b).bans++;
+  }
+  const G = games.length, K = 20;
+  for (const c of C.values()) {
+    c.wr = c.n ? c.w / c.n : null;
+    c.wrS = (c.w + K * 0.5) / (c.n + K);
+    c.adj = (c.w - c.exp) / (c.n + K);              // wins above expected per game (shrunk)
+    c.adjRaw = c.n ? (c.w - c.exp) / c.n : null;
+    c.slot = c.slotN ? c.slotSum / c.slotN : null;
+    c.prio = (10 - (c.slotSum + K * 5.5) / (c.slotN + K)) / 9; // 0..1, earlier = higher
+    c.banRate = G ? c.bans / G : 0;
+    c.presence = G ? (c.n + c.bans) / G : 0;
+    c.eff = logit(clampP(0.5 + c.adj));
+    c.mainRole = Object.entries(c.roles).sort((a, b) => b[1] - a[1])[0]?.[0] || "";
+  }
+  dcScore(C);
+  // pass 2: synergy and counters on residuals after team strength + each champion's own strength
+  const pair = new Map(), vs = new Map(), vsLane = new Map();
+  const bump = (m, k, win, res) => { const r = m.get(k) || { n: 0, w: 0, res: 0 }; r.n++; r.w += win; r.res += res; m.set(k, r); };
+  for (const g of games) for (const s of ["blue", "red"]) {
+    const o = s === "blue" ? "red" : "blue";
+    const mine = g._side[s], theirs = g._side[o];
+    const x = logit(clampP(g._exp[s])) + mine.reduce((a, p) => a + C.get(p.cid).eff, 0) - theirs.reduce((a, p) => a + C.get(p.cid).eff, 0);
+    const win = g._winSide === s ? 1 : 0, res = win - sigmoid(x);
+    for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) {
+      const a = mine[i].cid, b = mine[j].cid; bump(pair, a < b ? a + "|" + b : b + "|" + a, win, res);
+    }
+    for (const p of mine) for (const q of theirs) { bump(vs, p.cid + ">" + q.cid, win, res); if (p.role === q.role) bump(vsLane, p.cid + ">" + q.cid, win, res); }
+  }
+  DC.model = { games: G, C, pair, vs, vsLane };
+  renderDraftCalc();
+}
+const DC_KS = 8; // shrinkage for pairs
+function dcSyn(a, b) { const r = DC.model.pair.get(a < b ? a + "|" + b : b + "|" + a); return r ? { v: r.res / (r.n + DC_KS), n: r.n, w: r.w } : null; }
+function dcCtr(a, b) { const r = (DC.lane ? DC.model.vsLane : DC.model.vs).get(a + ">" + b); return r ? { v: r.res / (r.n + DC_KS), n: r.n, w: r.w } : null; }
+const pctPts = v => (v > 0 ? "+" : "") + (v * 100).toFixed(1) + "%";
+const tierCls = t => "tier t" + (t === "–" ? "x" : t);
+
+function dcSaveDraft() { store.set("dcAlly", DC.ally); store.set("dcEnemy", DC.enemy); store.set("dcBansList", DC.bans); }
+function dcTaken() { return new Set([...DC.ally, ...DC.enemy, ...DC.bans]); }
+function renderDraftCalc() {
+  if (!CHMETA || !DC.model) return;
+  const M = DC.model, has = M.games > 0;
+  // controls
+  $("#dcLeagues").innerHTML = DC_LEAGUES.map(l => `<label class="row muted" for="dcL_${l}"><input type="checkbox" class="cb" id="dcL_${l}" data-lg="${l}" ${DC.leagues.has(l) ? "checked" : ""}> ${l}</label>`).join("") + `<span class="muted num" style="font-size:13px">${M.games} games in view</span>`;
+  $("#dcGames").value = DC.games; $("#dcMin").value = String(DC.min); $("#dcPairMin").value = String(DC.pairMin); $("#dcLane").checked = DC.lane;
+  for (const k of ["prio", "wr", "adj", "ban", "sc"]) { $("#dcW_" + k).value = DC.w[k]; $("#dcO_" + k).textContent = DC.w[k]; }
+  $$("[data-add]").forEach(b => b.setAttribute("aria-pressed", b.dataset.add === DC.adding));
+  // slots
+  const slot = (list, i, kind) => { const c = champ(list[i]); return `<button class="dc-slot ${kind}" data-kind="${kind}" data-i="${i}" ${c ? `title="Remove ${esc(c.name)}"` : `disabled title="Empty"`}>${c ? icon(c, kind === "ban" ? 34 : 44) : ""}<span>${c ? esc(c.name) : ""}</span></button>`; };
+  $("#dcAlly").innerHTML = [0, 1, 2, 3, 4].map(i => slot(DC.ally, i, "ally")).join("");
+  $("#dcEnemy").innerHTML = [0, 1, 2, 3, 4].map(i => slot(DC.enemy, i, "enemy")).join("");
+  $("#dcBans").innerHTML = Array.from({ length: 10 }, (_, i) => slot(DC.bans, i, "ban")).join("");
+  // picker grid
+  const taken = dcTaken(), q = norm(DC.q);
+  $("#dcGrid").innerHTML = CH.filter(c => (!q || norm(c.name).includes(q)) && (!DC.role || dcRoles(c).has(DC.role))).map(c => {
+    const m = M.C.get(c.id); const off = taken.has(c.id);
+    const tip = `${c.name}${m && m.qualified ? ` · Meta ${m.meta.toFixed(0)} (${m.tier}) · ${m.n} games` : m ? ` · ${m.n} games (below minimum)` : " · no games"}`;
+    return `<button class="ct" data-c="${c.id}" ${off ? "disabled" : ""} title="${esc(tip)}">${icon(c, 42)}${m && m.qualified ? `<span class="tag ${tierCls(m.tier)}">${m.tier}</span>` : ""}<span class="nm">${esc(c.name)}</span></button>`;
+  }).join("");
+  const chips = (sel, cur) => [["", "All"], ...ROLES.map(r => [r, ROLE_LABEL[r]])].map(([v, l]) => `<button data-r="${v}" aria-pressed="${v === cur}">${l}</button>`).join("");
+  $("#dcRoles").innerHTML = chips("#dcRoles", DC.role);
+  $("#dcRecRoles").innerHTML = chips("#dcRecRoles", DC.recRole);
+  $("#dcTierRoles").innerHTML = chips("#dcTierRoles", DC.tierRole);
+  const noData = DC_NODATA; const _unused = `<div class="empty">No tier-1 data loaded yet. Run <code>python grid_ingest.py league --since 2026-09-01</code> and load league.json with <b>Import league data</b>.</div>`;
+  // recommendations
+  if (!has) { $("#dcRecs").innerHTML = noData; }
+  else {
+    const recs = [];
+    for (const c of M.C.values()) {
+      if (taken.has(c.id) || !c.qualified) continue;
+      if (DC.recRole && !dcRoles(champ(c.id)).has(DC.recRole)) continue;
+      const syn = DC.ally.map(a => ({ a, s: dcSyn(c.id, a) })).filter(x => x.s && x.s.n >= DC.pairMin);
+      const ctr = DC.enemy.map(e => ({ e, s: dcCtr(c.id, e) })).filter(x => x.s && x.s.n >= DC.pairMin);
+      const sv = syn.reduce((t, x) => t + x.s.v, 0), cv = ctr.reduce((t, x) => t + x.s.v, 0);
+      recs.push({ c, sv, cv, syn, ctr, total: c.meta + DC.w.sc * 100 * (sv + cv) });
+    }
+    recs.sort((a, b) => b.total - a.total);
+    const why = (list, key) => list.length ? list.sort((a, b) => b.s.v - a.s.v).map(x => `${champ(x[key])?.name} ${pctPts(x.s.v)} (${x.s.n}g)`).join(", ") : "no shared games";
+    $("#dcRecs").innerHTML = recs.length ? `<div class="tablewrap" style="max-height:560px"><table><thead><tr><th class="l">Champion</th><th title="Meta score">Meta</th><th title="Sum of synergy with our picks">Synergy</th><th title="Sum of counter value against their picks">Counter</th><th title="Meta + weight × (synergy + counter)">Score</th></tr></thead><tbody>${recs.slice(0, 30).map(r => {
+      const ch = champ(r.c.id);
+      return `<tr data-sel="${r.c.id}" class="clickable"><td class="l"><span class="row" style="gap:8px">${icon(ch, 30)}<span><b>${esc(ch.name)}</b> <span class="${tierCls(r.c.tier)}">${r.c.tier}</span><br><span class="sub">${ROLE_LABEL[r.c.mainRole] || ""} · ${r.c.n} games</span></span></span></td>
+        <td>${r.c.meta.toFixed(0)}</td>
+        <td class="${r.sv > 0 ? "up" : r.sv < 0 ? "down" : ""}" title="${esc(why(r.syn, "a"))}">${DC.ally.length ? (r.syn.length ? pctPts(r.sv) : "—") : ""}</td>
+        <td class="${r.cv > 0 ? "up" : r.cv < 0 ? "down" : ""}" title="${esc(why(r.ctr, "e"))}">${DC.enemy.length ? (r.ctr.length ? pctPts(r.cv) : "—") : ""}</td>
+        <td><b>${r.total.toFixed(1)}</b></td></tr>`;
+    }).join("")}</tbody></table></div><p class="note">Hover a synergy or counter number to see which picks it comes from. "—" means these champions haven't met often enough (see the minimum above).</p>` : `<div class="empty">No champions meet the minimum games for this filter.</div>`;
+  }
+  renderDcDetail(noData);
+  renderDcTier(noData);
+}
+function dcRoles(c) {
+  const r = champRoles(c); const m = DC.model?.C.get(c.id); if (m) Object.keys(m.roles).forEach(x => r.add(x)); return r;
+}
+function renderDcDetail(noData = DC_NODATA) {
+  const M = DC.model;
+  if (!M.games) { $("#dcDetail").innerHTML = `<h3>Champion breakdown</h3>` + noData; return; }
+  if (!M.C.has(DC.sel)) { const top = [...M.C.values()].filter(c => c.qualified).sort((a, b) => b.meta - a.meta)[0]; DC.sel = top?.id || ""; }
+  const c = M.C.get(DC.sel), ch = champ(DC.sel);
+  if (!c) { $("#dcDetail").innerHTML = `<h3>Champion breakdown</h3><div class="empty">Pick a champion.</div>`; return; }
+  const lever = (k, label, val) => `<div class="tile"><small>${label}</small><b class="num">${val}</b><span class="sub ${c.z[k] > 0 ? "up" : "down"}">${c.z[k] >= 0 ? "+" : ""}${c.z[k].toFixed(2)} vs avg</span></div>`;
+  const list = (entries, empty) => entries.length ? entries.map(([id, s]) => `<li data-sel="${id}" class="clickable">${icon(champ(id), 26)}<span class="nm">${esc(champ(id)?.name || id)}</span><span class="sub num">${s.w}-${s.n - s.w}</span><b class="num ${s.v > 0 ? "up" : "down"}">${pctPts(s.v)}</b></li>`).join("") : `<li class="muted">${empty}</li>`;
+  const syn = [], ctr = [];
+  for (const [k, r] of M.pair) { if (r.n < DC.pairMin) continue; const [a, b] = k.split("|"); if (a === DC.sel || b === DC.sel) syn.push([a === DC.sel ? b : a, { v: r.res / (r.n + DC_KS), n: r.n, w: r.w }]); }
+  for (const [k, r] of (DC.lane ? M.vsLane : M.vs)) { if (r.n < DC.pairMin) continue; const [a, b] = k.split(">"); if (a === DC.sel) ctr.push([b, { v: r.res / (r.n + DC_KS), n: r.n, w: r.w }]); }
+  syn.sort((a, b) => b[1].v - a[1].v); ctr.sort((a, b) => b[1].v - a[1].v);
+  $("#dcDetail").innerHTML = `<div class="champhead">${icon(ch, 56)}<div><b>${esc(ch?.name)}</b><div class="muted">${Object.entries(c.roles).sort((a, b) => b[1] - a[1]).map(([r, n]) => `${ROLE_LABEL[r]} ${n}`).join(" · ")}</div></div><div class="dc-meta"><span class="${tierCls(c.tier)} big">${c.tier}</span><span><b class="num">${c.meta.toFixed(0)}</b><small>Meta score</small></span></div></div>
+    ${c.qualified ? "" : `<p class="note">Only ${c.n} game${c.n === 1 ? "" : "s"}: below the minimum, so it isn't ranked.</p>`}
+    <div class="tiles">
+      ${lever("prio", "Avg pick slot", c.slot ? c.slot.toFixed(1) + " / 10" : "—")}
+      ${lever("wr", "Win rate", fmt(c.wr, "pct") + `<span class="sub"> ${c.w}-${c.n - c.w}</span>`)}
+      ${lever("adj", "Wins above expected", c.adjRaw == null ? "—" : pctPts(c.adjRaw))}
+      ${lever("ban", "Ban rate", fmt(c.banRate, "pct"))}
+    </div>
+    <div class="tiles" style="margin-top:-6px">
+      <div class="tile"><small>Picked by first-pick team</small><b class="num">${fmt(div(c.fpN, c.fpN + c.lpN), "pct")}</b><span class="sub">${c.fpN} of ${c.fpN + c.lpN} picks</span></div>
+      <div class="tile"><small>Win% · first-pick team</small><b class="num">${fmt(div(c.fpW, c.fpN), "pct")}</b><span class="sub">${c.fpW}-${c.fpN - c.fpW}</span></div>
+      <div class="tile"><small>Win% · last-pick team</small><b class="num">${fmt(div(c.lpW, c.lpN), "pct")}</b><span class="sub">${c.lpW}-${c.lpN - c.lpW}</span></div>
+    </div>
+    <div class="dc-lists">
+      <div><h3>Synergy with teammates</h3><ol class="dc-list">${list(syn, "Not enough games with any teammate yet.")}</ol></div>
+      <div><h3>Counters ${DC.lane ? "(same lane)" : "(any enemy)"}</h3><p class="sub" style="margin:-6px 0 6px">Top = good into · bottom = bad into</p><ol class="dc-list">${list(ctr, "Not enough games against anyone yet.")}</ol></div>
+    </div>`;
+}
+function renderDcTier(noData = DC_NODATA) {
+  const M = DC.model;
+  if (!M.games) { $("#dcTier").innerHTML = `<tbody><tr><td>${noData}</td></tr></tbody>`; return; }
+  const cols = [
+    ["meta", "Meta", c => c.meta, v => v.toFixed(0)], ["n", "Games", c => c.n, v => v], ["wr", "Win%", c => c.wr, v => fmt(v, "pct")],
+    ["adjRaw", "Above exp.", c => c.adjRaw, v => v == null ? "—" : pctPts(v)], ["slot", "Pick slot", c => c.slot, v => v == null ? "—" : v.toFixed(1)],
+    ["fpShare", "By FP team", c => div(c.fpN, c.fpN + c.lpN), v => fmt(v, "pct")], ["banRate", "Ban%", c => c.banRate, v => fmt(v, "pct")], ["presence", "Presence", c => c.presence, v => fmt(v, "pct")]
+  ];
+  let list = [...M.C.values()].filter(c => c.qualified && (!DC.tierRole || c.roles[DC.tierRole]));
+  const col = cols.find(x => x[0] === DC.tierSort.k) || cols[0];
+  list.sort((a, b) => ((col[2](a) ?? -1e9) - (col[2](b) ?? -1e9)) * DC.tierSort.dir);
+  const th = ([k, l]) => `<th data-tk="${k}" ${DC.tierSort.k === k ? `aria-sort="${DC.tierSort.dir > 0 ? "ascending" : "descending"}"` : ""}>${l}</th>`;
+  $("#dcTier").innerHTML = `<thead><tr><th class="l">#</th><th class="l">Champion</th><th class="l">Tier</th>${cols.map(th).join("")}</tr></thead><tbody>${list.map((c, i) => `<tr data-sel="${c.id}" class="clickable ${c.id === DC.sel ? "selrow" : ""}"><td class="l muted">${i + 1}</td><td class="l"><span class="row" style="gap:8px">${icon(champ(c.id), 26)}${esc(champ(c.id)?.name)}</span></td><td class="l"><span class="${tierCls(c.tier)}">${c.tier}</span></td>${cols.map(([, , f, fm]) => `<td>${fm(f(c))}</td>`).join("")}</tr>`).join("")}</tbody>`;
+  if (!list.length) $("#dcTier").innerHTML = `<tbody><tr><td class="empty">No champions meet the minimum games.</td></tr></tbody>`;
+}
+function dcAdd(id) {
+  const taken = dcTaken(); if (taken.has(id)) return;
+  const list = DC.adding === "ally" ? DC.ally : DC.adding === "enemy" ? DC.enemy : DC.bans;
+  if (list.length >= (DC.adding === "ban" ? 10 : 5)) { toast(`${DC.adding === "ban" ? "Bans" : DC.adding === "ally" ? "Our team" : "Their team"} is full. Click a slot to remove one.`); return; }
+  list.push(id); dcSaveDraft(); renderDraftCalc();
+}
+function bindDraftCalc() {
+  const sec = $("#tab-draftcalc");
+  $("#dcGrid").addEventListener("click", e => { const b = e.target.closest(".ct"); if (b && !b.disabled) dcAdd(b.dataset.c); });
+  sec.addEventListener("contextmenu", e => { const b = e.target.closest(".ct[data-c], .dc-slot"); if (!b) return; e.preventDefault(); const id = b.dataset.c || (b.dataset.kind === "ally" ? DC.ally : b.dataset.kind === "enemy" ? DC.enemy : DC.bans)[+b.dataset.i]; if (id) { DC.sel = id; store.set("dcSel", id); renderDcDetail(); $("#dcDetail").scrollIntoView({ behavior: "smooth", block: "start" }); } });
+  sec.addEventListener("click", e => {
+    const s = e.target.closest(".dc-slot"); if (s && !s.disabled) { const l = s.dataset.kind === "ally" ? DC.ally : s.dataset.kind === "enemy" ? DC.enemy : DC.bans; l.splice(+s.dataset.i, 1); dcSaveDraft(); renderDraftCalc(); return; }
+    const r = e.target.closest("[data-sel]"); if (r) { DC.sel = r.dataset.sel; store.set("dcSel", DC.sel); renderDcDetail(); renderDcTier(); if (!e.target.closest("#dcDetail")) $("#dcDetail").scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    const a = e.target.closest("[data-add]"); if (a) { DC.adding = a.dataset.add; $$("[data-add]").forEach(b => b.setAttribute("aria-pressed", b === a)); return; }
+    const rc = e.target.closest(".rolechips button"); if (rc) { const id = rc.parentElement.id; const v = rc.dataset.r; if (id === "dcRoles") DC.role = v; else if (id === "dcRecRoles") DC.recRole = v; else DC.tierRole = v; renderDraftCalc(); return; }
+    const th = e.target.closest("th[data-tk]"); if (th) { const k = th.dataset.tk; DC.tierSort = { k, dir: DC.tierSort.k === k ? -DC.tierSort.dir : (k === "slot" ? 1 : -1) }; renderDcTier(); }
+  });
+  $("#dcSearch").addEventListener("input", e => { DC.q = e.target.value; renderDraftCalc(); $("#dcSearch").focus(); });
+  $("#dcSearch").addEventListener("keydown", e => { if (e.key === "Enter") { const b = $("#dcGrid .ct:not(:disabled)"); if (b) { dcAdd(b.dataset.c); e.target.value = ""; DC.q = ""; renderDraftCalc(); $("#dcSearch").focus(); } } });
+  $("#dcLeagues").addEventListener("change", e => { const lg = e.target.dataset.lg; if (!lg) return; e.target.checked ? DC.leagues.add(lg) : DC.leagues.delete(lg); store.set("dcLeagues", [...DC.leagues]); dcCompute(); });
+  $("#dcPatch").addEventListener("change", e => { DC.patch = e.target.value; store.set("dcPatch", DC.patch); dcCompute(); });
+  $("#dcGames").addEventListener("change", e => { DC.games = e.target.value; store.set("dcGames", DC.games); dcCompute(); });
+  $("#dcMin").addEventListener("change", e => { DC.min = +e.target.value; store.set("dcMin", DC.min); dcRescoreLive(); });
+  $("#dcPairMin").addEventListener("change", e => { DC.pairMin = +e.target.value; store.set("dcPairMin", DC.pairMin); renderDraftCalc(); });
+  $("#dcLane").addEventListener("change", e => { DC.lane = e.target.checked; store.set("dcLane", DC.lane); renderDraftCalc(); });
+  for (const k of ["prio", "wr", "adj", "ban", "sc"]) {
+    $("#dcW_" + k).addEventListener("input", e => {
+      DC.w[k] = +e.target.value; $("#dcO_" + k).textContent = DC.w[k];
+      if (k === "sc") { if (!dcRaf) dcRaf = requestAnimationFrame(() => { dcRaf = 0; renderDraftCalc(); }); } else dcRescoreLive();
+    });
+    $("#dcW_" + k).addEventListener("change", () => store.set("dcW", DC.w));
+  }
+  $("#dcLeverReset").addEventListener("click", () => { Object.assign(DC.w, { prio: 5, wr: 5, adj: 5, ban: 0 }); store.set("dcW", DC.w); dcRescoreLive(); });
+  $("#dcReset").addEventListener("click", () => { DC.ally = []; DC.enemy = []; DC.bans = []; dcSaveDraft(); renderDraftCalc(); });
+  $("#dcFromDraft").addEventListener("click", () => {
+    const g = S.games[S.cur], s = slotsOf(g), them = g.usSide === "blue" ? "red" : "blue";
+    DC.ally = s[g.usSide].pick.slice(0, 5); DC.enemy = s[them].pick.slice(0, 5); DC.bans = [...s.blue.ban, ...s.red.ban].slice(0, 10);
+    dcSaveDraft(); renderDraftCalc(); toast(`Loaded game ${S.cur + 1} from the Draft tab`);
+  });
+  $("#dcImport").addEventListener("click", () => $("#dcFile").click());
+  $("#dcClear").addEventListener("click", async () => { await idb.del("league"); await dcLoad(); toast("Imported league data cleared"); });
+  $("#dcFile").addEventListener("change", async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    try {
+      const doc = JSON.parse(await f.text());
+      if (!Array.isArray(doc.games)) throw new Error("no games list. Use the league.json the GRID script writes.");
+      const saved = await idb.set("league", doc);
+      DC.data = doc; DC.source = "imported"; dcPrepare();
+      const lg = {}; doc.games.forEach(g => lg[g.league || "?"] = (lg[g.league || "?"] || 0) + 1);
+      toast(`Imported ${doc.games.length} games (${Object.entries(lg).map(([k, v]) => `${k} ${v}`).join(", ")})${saved ? "" : ". This browser won't keep it after you close the page"}`);
+    } catch (err) { toast("Couldn't read that file: " + err.message); }
+  });
+}
+
+/* ============================== POOLS ============================== */
+const PL_ROWS = [["blind", "Blind pick"], ["S", "S"], ["A", "A"], ["B", "B"], ["C", "C"]];
+const PL_DEFAULT_IDS = ["top", "jungle", "mid", "bot", "support"];
+const PL = {
+  db: null, user: null, canWrite: true, mode: "connecting", // "shared" | "local" | "connecting"
+  boards: {},            // id -> {name, role, rows:{blind:[],S:[],...}, counter:[], editedBy, editedAt, order}
+  sel: store.get("plSel", "top"), q: "", role: "", hide: true,
+  picked: null,          // tap-to-place selection {cid, from}
+  dragging: false, pendingRender: false,
+  writing: {}, queued: {}
+};
+const plEmptyBoard = (id, i) => ({ name: ROLE_LABEL[id] || "New player", role: PL_DEFAULT_IDS.includes(id) ? id : "top", rows: { blind: [], S: [], A: [], B: [], C: [] }, counter: [], order: i ?? 99 });
+function plBoard(id) {
+  if (!PL.boards[id]) PL.boards[id] = plEmptyBoard(id, PL_DEFAULT_IDS.indexOf(id));
+  const b = PL.boards[id]; b.rows = Object.assign({ blind: [], S: [], A: [], B: [], C: [] }, b.rows || {}); b.counter = b.counter || [];
+  return b;
+}
+function plIds() {
+  const ids = new Set([...PL_DEFAULT_IDS, ...Object.keys(PL.boards)]);
+  return [...ids].sort((a, b) => (plBoard(a).order ?? 99) - (plBoard(b).order ?? 99) || a.localeCompare(b));
+}
+function plRowOf(b, cid) { for (const [k] of PL_ROWS) if (b.rows[k].includes(cid)) return k; return null; }
+
+/* ---------- storage ---------- */
+async function plInit() {
+  // local copy first, so the board renders immediately
+  const local = store.get("plBoards", null);
+  if (local) PL.boards = local;
+  renderPools();
+  let db = null, user = null;
+  try { db = await claude.use("db"); } catch {}
+  try { user = await claude.use("user"); } catch {}
+  PL.user = user;
+  if (!db) { PL.mode = "local"; plNote(); renderPools(); return; }
+  PL.db = db;
+  try { const w = await user?.can?.("data.write"); if (w === false) PL.canWrite = false; } catch {}
+  let settled = false;
+  const timer = setTimeout(() => { if (!settled) { PL.mode = "slow"; plNote(); } }, 10000);
+  db.collection("pools").onSnapshot(snap => {
+    if (!snap.metadata.fromCache) { settled = true; clearTimeout(timer); }
+    PL.mode = "shared";
+    const next = {};
+    for (const d of snap.docs) { const v = d.data(); if (v) next[d.id] = JSON.parse(JSON.stringify(v)); }
+    // keep local unsaved edits for boards being written
+    for (const id of Object.keys(PL.writing)) if (PL.writing[id] && PL.boards[id]) next[id] = PL.boards[id];
+    PL.boards = next;
+    plNote();
+    if (PL.dragging) PL.pendingRender = true; else renderPools();
+  }, err => { settled = true; clearTimeout(timer); PL.mode = "local"; plNote(err.code); renderPools(); });
+}
+function plNote(code) {
+  const el = $("#plSaveNote"); if (!el) return;
+  el.textContent = PL.mode === "shared" ? (PL.canWrite ? "Shared with your staff · changes save automatically" : "Shared with your staff · view only (ask for Contributor access to edit)")
+    : PL.mode === "slow" ? "Can't reach shared storage yet · showing the last saved copy"
+    : PL.mode === "local" ? `Saved in this browser only${code === "revoked" ? " (access changed)" : ""}`
+    : "Connecting…";
+}
+async function plSave(id) {
+  const b = plBoard(id);
+  b.editedAt = new Date().toISOString();
+  try { b.editedBy = PL.user ? await PL.user.id() : null; } catch { b.editedBy = null; }
+  store.set("plBoards", PL.boards);
+  if (PL.mode !== "shared" || !PL.db || !PL.canWrite) return;
+  // one write at a time per document; the latest state wins
+  if (PL.writing[id]) { PL.queued[id] = true; return; }
+  PL.writing[id] = true;
+  try {
+    do {
+      PL.queued[id] = false;
+      await PL.db.doc("pools/" + id).set(JSON.parse(JSON.stringify(plBoard(id))));
+    } while (PL.queued[id]);
+  } catch (e) {
+    if (e?.code === "invalid_argument") { PL.canWrite = false; plNote(); toast("You can view these boards but not edit them. Ask the hub owner for Contributor access."); }
+    else if (e?.code === "quota_exceeded") toast("Storage is full. Remove an unused player board.");
+    else toast("Couldn't save just now. Your change is kept in this browser.");
+  } finally { PL.writing[id] = false; }
+}
+function plChange(id, fn) {
+  if (PL.mode === "shared" && !PL.canWrite) { toast("View only: ask for Contributor access to edit pools."); return; }
+  fn(plBoard(id)); renderPools(); plSave(id);
+}
+
+/* ---------- render ---------- */
+function plFit() {
+  const el = $(".pl-layout"); if (!el || currentTab() !== "pools") return;
+  if (innerWidth <= 1000) { document.documentElement.style.removeProperty("--plh"); return; }
+  const top = el.getBoundingClientRect().top + scrollY;
+  document.documentElement.style.setProperty("--plh", Math.max(560, innerHeight - top - 16) + "px");
+}
+addEventListener("resize", plFit);
+async function renderPools() {
+  if (!CHMETA || currentTab() !== "pools") return;
+  requestAnimationFrame(plFit);
+  const ids = plIds();
+  if (!ids.includes(PL.sel)) PL.sel = ids[0];
+  const b = plBoard(PL.sel);
+  $("#plPlayers").innerHTML = ids.map(id => {
+    const bb = plBoard(id); const n = PL_ROWS.reduce((t, [k]) => t + bb.rows[k].length, 0);
+    return `<button class="pl-tab" role="tab" data-pid="${esc(id)}" aria-selected="${id === PL.sel}"><b></b><small>${ROLE_LABEL[bb.role] || ""} · ${n} champ${n === 1 ? "" : "s"}</small></button>`;
+  }).join("") + `<button class="pl-tab add" id="plAdd" title="Add a sub or trainee">+ Add player</button>`;
+  $$("#plPlayers .pl-tab[data-pid]").forEach(el => { el.querySelector("b").textContent = plBoard(el.dataset.pid).name || "Unnamed"; });
+  if (document.activeElement !== $("#plName")) $("#plName").value = b.name || "";
+  $("#plRole").value = b.role || "top";
+  $("#plRemove").hidden = PL_DEFAULT_IDS.includes(PL.sel);
+  const ro = PL.mode === "shared" && !PL.canWrite;
+  ["#plName", "#plRole", "#plClear", "#plRemove"].forEach(s => $(s).disabled = ro);
+  // edited by
+  let who = "";
+  if (b.editedAt) {
+    let name = "";
+    try { if (b.editedBy && PL.user?.profiles) { const ps = await PL.user.profiles([b.editedBy]); name = ps?.[b.editedBy]?.name || ""; } } catch {}
+    who = `Last edited ${new Date(b.editedAt).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}${name ? " by " : ""}`;
+    $("#plEdited").textContent = who + (name || "");
+  } else $("#plEdited").textContent = "";
+  // rows
+  const counter = new Set(b.counter);
+  const chip = (cid, from) => {
+    const c = champ(cid); if (!c) return "";
+    const cp = counter.has(cid);
+    const sel = PL.picked && PL.picked.cid === cid;
+    return `<div class="pl-ch ${cp ? "cp" : ""} ${sel ? "picked" : ""}" draggable="${!ro}" data-cid="${c.id}" data-from="${from}" tabindex="0" title="${esc(c.name)}${cp ? " · counter pick only" : ""}${ro ? "" : " · right-click: counter pick only · double-click: remove"}">${icon(c, 64)}${cp ? '<span class="cpb">CP</span>' : ""}<span class="nm">${esc(c.name)}</span></div>`;
+  };
+  $("#plRows").innerHTML = PL_ROWS.map(([k, label]) => `
+    <div class="pl-row">
+      <div class="pl-label pl-${k}"><b>${label}</b></div>
+      <div class="pl-drop" data-row="${k}">${b.rows[k].map(cid => chip(cid, k)).join("") || `<span class="pl-empty">Drop champions here</span>`}</div>
+    </div>`).join("");
+  // pool
+  const q = norm(PL.q);
+  const placed = new Map(); PL_ROWS.forEach(([k, l]) => b.rows[k].forEach(cid => placed.set(cid, l)));
+  $("#plPool").innerHTML = CH.filter(c => (!q || norm(c.name).includes(q)) && (!PL.role || champRoles(c).has(PL.role)) && !(PL.hide && placed.has(c.id)))
+    .map(c => { const p = placed.get(c.id); return `<div class="pl-ch pool ${p ? "placed" : ""} ${PL.picked && PL.picked.cid === c.id ? "picked" : ""}" draggable="${!ro}" data-cid="${c.id}" data-from="pool" tabindex="0" title="${esc(c.name)}${p ? " · in " + p : ""}">${icon(c, 54)}${p ? `<span class="tag">${p === "Blind pick" ? "BP" : p}</span>` : ""}<span class="nm">${esc(c.name)}</span></div>`; }).join("")
+    || `<div class="empty">No champions match.</div>`;
+  $("#plRoles").innerHTML = [["", "All"], ...ROLES.map(r => [r, ROLE_LABEL[r]])].map(([v, l]) => `<button data-r="${v}" aria-pressed="${v === PL.role}">${l}</button>`).join("");
+}
+
+/* ---------- moves ---------- */
+function plMove(cid, toRow, index) {
+  plChange(PL.sel, b => {
+    for (const [k] of PL_ROWS) { const i = b.rows[k].indexOf(cid); if (i >= 0) { b.rows[k].splice(i, 1); } }
+    if (toRow === "pool") { b.counter = b.counter.filter(x => x !== cid); return; }
+    const arr = b.rows[toRow];
+    arr.splice(index == null || index > arr.length ? arr.length : index, 0, cid);
+  });
+}
+function plDropIndex(zone, x, y) {
+  const kids = [...zone.querySelectorAll(".pl-ch:not(.dragging-src)")];
+  for (let i = 0; i < kids.length; i++) {
+    const r = kids[i].getBoundingClientRect();
+    if (y < r.top) return i;
+    if (y <= r.bottom && x < r.left + r.width / 2) return i;
+  }
+  return kids.length;
+}
+function bindPools() {
+  const sec = $("#tab-pools");
+  // drag & drop
+  sec.addEventListener("dragstart", e => {
+    const el = e.target.closest(".pl-ch"); if (!el) return;
+    PL.dragging = true; el.classList.add("dragging-src");
+    e.dataTransfer.setData("text/plain", el.dataset.cid); e.dataTransfer.effectAllowed = "move";
+  });
+  sec.addEventListener("dragend", e => {
+    e.target.closest?.(".pl-ch")?.classList.remove("dragging-src");
+    PL.dragging = false; $$(".pl-drop.over, .pl-pool.over").forEach(z => z.classList.remove("over"));
+    if (PL.pendingRender) { PL.pendingRender = false; renderPools(); }
+  });
+  sec.addEventListener("dragover", e => {
+    const z = e.target.closest(".pl-drop, .pl-pool"); if (!z) return;
+    e.preventDefault(); e.dataTransfer.dropEffect = "move";
+    $$(".pl-drop.over, .pl-pool.over").forEach(o => o !== z && o.classList.remove("over")); z.classList.add("over");
+  });
+  sec.addEventListener("dragleave", e => { const z = e.target.closest(".pl-drop, .pl-pool"); if (z && !z.contains(e.relatedTarget)) z.classList.remove("over"); });
+  sec.addEventListener("drop", e => {
+    const z = e.target.closest(".pl-drop, .pl-pool"); if (!z) return;
+    e.preventDefault(); z.classList.remove("over");
+    const cid = e.dataTransfer.getData("text/plain"); if (!cid || !champ(cid)) return;
+    PL.dragging = false; PL.pendingRender = false;
+    plMove(cid, z.dataset.row, z.dataset.row === "pool" ? null : plDropIndex(z, e.clientX, e.clientY));
+  });
+  // right-click: counter pick only
+  sec.addEventListener("contextmenu", e => {
+    const el = e.target.closest(".pl-ch:not(.pool)"); if (!el) return;
+    e.preventDefault();
+    const cid = el.dataset.cid;
+    plChange(PL.sel, b => { b.counter = b.counter.includes(cid) ? b.counter.filter(x => x !== cid) : [...b.counter, cid]; });
+  });
+  // double-click: remove from row
+  sec.addEventListener("dblclick", e => { const el = e.target.closest(".pl-ch:not(.pool)"); if (el) plMove(el.dataset.cid, "pool"); });
+  // tap to place (touch / no-drag fallback)
+  sec.addEventListener("click", e => {
+    const tab = e.target.closest(".pl-tab[data-pid]"); if (tab) { PL.sel = tab.dataset.pid; store.set("plSel", PL.sel); PL.picked = null; renderPools(); return; }
+    if (e.target.closest("#plAdd")) {
+      if (PL.mode === "shared" && !PL.canWrite) { toast("View only."); return; }
+      const id = "p" + Date.now().toString(36);
+      PL.boards[id] = Object.assign(plEmptyBoard(id), { name: "New player", order: 10 + Object.keys(PL.boards).length });
+      PL.sel = id; store.set("plSel", id); renderPools(); plSave(id); setTimeout(() => $("#plName").select(), 0); return;
+    }
+    const rc = e.target.closest("#plRoles button"); if (rc) { PL.role = rc.dataset.r; renderPools(); return; }
+    const ch = e.target.closest(".pl-ch");
+    if (ch) { PL.picked = PL.picked && PL.picked.cid === ch.dataset.cid ? null : { cid: ch.dataset.cid, from: ch.dataset.from }; renderPools(); return; }
+    const z = e.target.closest(".pl-drop, .pl-pool");
+    if (z && PL.picked) { const cid = PL.picked.cid; PL.picked = null; plMove(cid, z.dataset.row, z.dataset.row === "pool" ? null : plDropIndex(z, e.clientX, e.clientY)); }
+  });
+  // keyboard: on a focused champion, 1-5 = rows, 0/Delete = remove, C = counter pick
+  sec.addEventListener("keydown", e => {
+    const el = e.target.closest?.(".pl-ch"); if (!el) return;
+    const map = { "1": "blind", "2": "S", "3": "A", "4": "B", "5": "C" };
+    if (map[e.key]) { e.preventDefault(); plMove(el.dataset.cid, map[e.key]); }
+    else if (e.key === "Delete" || e.key === "Backspace" || e.key === "0") { e.preventDefault(); plMove(el.dataset.cid, "pool"); }
+    else if (e.key.toLowerCase() === "c" && el.dataset.from !== "pool") { e.preventDefault(); const cid = el.dataset.cid; plChange(PL.sel, b => { b.counter = b.counter.includes(cid) ? b.counter.filter(x => x !== cid) : [...b.counter, cid]; }); }
+  });
+  $("#plSearch").addEventListener("input", e => { PL.q = e.target.value; renderPools(); $("#plSearch").focus(); });
+  $("#plHide").addEventListener("change", e => { PL.hide = e.target.checked; renderPools(); });
+  let nameT = 0;
+  $("#plName").addEventListener("input", e => {
+    const v = e.target.value.slice(0, 24); plBoard(PL.sel).name = v;
+    const t = $(`.pl-tab[data-pid="${CSS.escape(PL.sel)}"] b`); if (t) t.textContent = v || "Unnamed";
+    clearTimeout(nameT); nameT = setTimeout(() => plSave(PL.sel), 600);
+  });
+  $("#plRole").addEventListener("change", e => plChange(PL.sel, b => { b.role = e.target.value; }));
+  let clearArm = 0;
+  $("#plClear").addEventListener("click", e => {
+    if (Date.now() - clearArm > 3000) { clearArm = Date.now(); e.target.textContent = "Click again to clear"; setTimeout(() => e.target.textContent = "Clear board", 3000); return; }
+    clearArm = 0; e.target.textContent = "Clear board";
+    plChange(PL.sel, b => { b.rows = { blind: [], S: [], A: [], B: [], C: [] }; b.counter = []; });
+  });
+  let rmArm = 0;
+  $("#plRemove").addEventListener("click", async e => {
+    if (Date.now() - rmArm > 3000) { rmArm = Date.now(); e.target.textContent = "Click again to remove"; setTimeout(() => e.target.textContent = "Remove player", 3000); return; }
+    const id = PL.sel; delete PL.boards[id]; store.set("plBoards", PL.boards); PL.sel = "top"; renderPools();
+    if (PL.mode === "shared" && PL.db) { try { await PL.db.doc("pools/" + id).delete(); } catch { toast("Couldn't remove it from shared storage."); } }
+  });
+  $("#plCopy").addEventListener("click", async () => {
+    const b = plBoard(PL.sel), cp = new Set(b.counter);
+    const txt = [`${b.name} (${ROLE_LABEL[b.role] || ""}) champion pool`, ...PL_ROWS.map(([k, l]) => `${l}: ${b.rows[k].map(cid => (champ(cid)?.name || cid) + (cp.has(cid) ? " (CP)" : "")).join(", ") || "-"}`)].join("\n");
+    try { await navigator.clipboard.writeText(txt); toast("Copied"); } catch { toast("Copy isn't allowed here. Select the text from the board instead."); }
+  });
+}
+
+/* ============================== shell ============================== */
+const TABS = ["draft", "pools", "players", "compare", "champions", "draftcalc"];
+function currentTab() { const h = location.hash.slice(1); return TABS.includes(h) ? h : "draft"; }
+function renderAll() {
+  const t = currentTab();
+  $$("nav.tabs a").forEach(a => { if (a.dataset.tab === t) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  TABS.forEach(x => $("#tab-" + x).hidden = x !== t);
+  TABS.forEach(x => document.body.classList.toggle("tab-" + x, x === t));
+  document.documentElement.style.setProperty("--hdr", $("header.top").offsetHeight + "px");
+  if (!DATA) return;
+  ({ draft: renderDraft, pools: renderPools, players: renderPlayers, compare: renderCompare, champions: renderChampions, draftcalc: renderDraftCalc })[t]();
+}
+function bindShell() {
+  window.addEventListener("hashchange", renderAll);
+  window.addEventListener("resize", () => document.documentElement.style.setProperty("--hdr", $("header.top").offsetHeight + "px"));
+  $("#fType").value = F.type; $("#fDays").value = String(F.days);
+  $("#fType").addEventListener("change", e => { F.type = e.target.value; store.set("fType", F.type); applyFilters(); });
+  $("#fDays").addEventListener("change", e => { F.days = +e.target.value; store.set("fDays", F.days); applyFilters(); });
+  $("#fPatch").addEventListener("change", e => { F.patch = e.target.value; store.set("fPatch", F.patch); applyFilters(); });
+  const dlg = $("#importDlg");
+  $("#importBtn").addEventListener("click", () => dlg.showModal ? dlg.showModal() : $("#importFile").click());
+  $("#dlgClose").addEventListener("click", () => dlg.close());
+  $("#dlgChoose").addEventListener("click", () => { dlg.close(); $("#importFile").click(); });
+  $("#resetData").addEventListener("click", async () => { dlg.close(); await idb.del("pro"); await loadData(); toast("Imported data cleared"); });
+  $("#importFile").addEventListener("change", async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    try {
+      const doc = JSON.parse(await f.text());
+      if (!Array.isArray(doc.games)) throw new Error("This file has no games list. Use the pro.json the GRID script writes.");
+      const saved = await idb.set("pro", doc);
+      DATA = doc; DATA_SOURCE = "imported"; normaliseData();
+      toast(`Imported ${doc.games.length} games${saved ? "" : " (this browser won't keep it after you close the page)"}`);
+    } catch (err) { toast("Couldn't read that file: " + err.message); }
+  });
+  // logo
+  const logo = store.get("logo", null);
+  if (logo) $("#logoBtn").innerHTML = `<img alt="Team logo" src="${logo}">`;
+  $("#logoBtn").addEventListener("click", () => $("#logoFile").click());
+  $("#logoFile").addEventListener("change", e => {
+    const f = e.target.files[0]; if (!f) return;
+    const rd = new FileReader(); rd.onload = () => { store.set("logo", rd.result); $("#logoBtn").innerHTML = `<img alt="Team logo" src="${rd.result}">`; }; rd.readAsDataURL(f);
+  });
+}
+
+(async function init() {
+  bindShell(); bindDraft(); bindPlayers(); bindCompare(); bindChampions(); bindDraftCalc(); bindPools();
+  renderAll();
+  try {
+    const meta = await (await fetch("assets/champions.json")).json();
+    CHMETA = { cols: meta.cols, rows: meta.rows, size: 50 };
+    if (matchMedia("(max-width:600px)").matches) CHMETA.size = 42;
+    CH = meta.champions;
+    for (const c of CH) { CHIDX.set(norm(c.id), c); CHIDX.set(norm(c.name), c); CHIDX.set(String(c.key), c); }
+  } catch { toast("Champion icons failed to load"); }
+  plInit();
+  await loadData();
+  await dcLoad();
+})();
+</script>
+</body>
+</html>
